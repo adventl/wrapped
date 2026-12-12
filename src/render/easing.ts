@@ -1,0 +1,13 @@
+export const easings = {
+  linear: (x: number) => x,
+  easeOutCubic: (x: number) => 1 - Math.pow(1 - x, 3),
+  easeOutQuart: (x: number) => 1 - Math.pow(1 - x, 4),
+}
+export type EasingName = keyof typeof easings
+
+export const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x)
+
+/** Progress 0..1 of a segment that starts at `start` and lasts `dur` seconds. */
+export function progress(t: number, start: number, dur: number): number {
+  return dur <= 0 ? (t >= start ? 1 : 0) : clamp01((t - start) / dur)
+}

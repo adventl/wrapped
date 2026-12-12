@@ -1,0 +1,34 @@
+{
+  "id": "bold-gradients",
+  "name": "Bold gradients",
+  "colors": {
+    "backgrounds": [
+      { "kind": "linear", "angle": 155, "stops": ["#ff3d77", "#7a1fff"] },
+      { "kind": "linear", "angle": 200, "stops": ["#00c2ff", "#3a2bff"] },
+      { "kind": "linear", "angle": 140, "stops": ["#ffb800", "#ff3d3d"] },
+      { "kind": "linear", "angle": 170, "stops": ["#00d68f", "#0066ff"] },
+      { "kind": "linear", "angle": 130, "stops": ["#ff5ec4", "#ff8a00"] }
+    ],
+    "backgroundDrift": 6,
+    "text": "#ffffff",
+    "muted": "rgba(255,255,255,0.82)",
+    "accent": "#fff35c",
+    "placeholder": "rgba(255,255,255,0.45)"
+  },
+  "type": {
+    "displayFamily": "Archivo Black",
+    "displayWeight": 400,
+    "bodyFamily": "Inter",
+    "bodyWeight": 500,
+    "bodyStrongWeight": 800,
+    "scale": { "label": 40, "value": 300, "name": 72, "text": 44 },
+    "labelUppercase": true
+  },
+  "motion": {
+    "easing": "easeOutQuart",
+    "countUpSeconds": 1.5,
+    "transition": "fade",
+    "transitionSeconds": 0.4
+  },
+  "decoration": { "kind": "blobs", "count": 4, "color": "rgba(255,255,255,0.13)" }
+}
