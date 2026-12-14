@@ -1,0 +1,36 @@
+import type { Project } from '../model/schema'
+import type { RenderOptions } from '../render/renderFrame'
+import { slideSpans, storyDuration } from '../render/timeline'
+import type { Theme } from '../themes/schema'
+
+/** Video exports run at a fixed frame rate, independent of how fast the device renders. */
+export const FPS = 30
+
+/** A stretch of the story to export: [start, end) in story seconds. */
+export interface Clip {
+  project: Project
+  theme: Theme
+  start: number
+  end: number
+  render: RenderOptions
+}
+
+export function storyClip(project: Project, theme: Theme): Clip {
+  return { project, theme, start: 0, end: storyDuration(project), render: {} }
+}
+
+/** One slide on its own, with no cross-fade from the slide before it. */
+export function slideClip(project: Project, theme: Theme, index: number): Clip {
+  const span = slideSpans(project)[index]
+  return { project, theme, start: span.start, end: span.end, render: { isolated: true } }
+}
+
+export function clipDuration(clip: Clip): number {
+  return clip.end - clip.start
+}
+
+/** Story times of each frame of the clip at `fps`. The last frame is one frame before `end`. */
+export function frameTimes(clip: Clip, fps: number): number[] {
+  const count = Math.max(1, Math.round(clipDuration(clip) * fps))
+  return Array.from({ length: count }, (_, i) => clip.start + i / fps)
+}

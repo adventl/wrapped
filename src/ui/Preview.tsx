@@ -1,13 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { exportPng } from '../export/png'
 import { SIZES } from '../model/schema'
 import { renderFrame } from '../render/renderFrame'
 import { slideSpans, storyDuration } from '../render/timeline'
 import { useStory } from '../store'
 import { getTheme, loadThemeFonts } from '../themes'
-
-/** The last frame of a slide, one 30 fps frame before the next slide starts. */
-const FRAME = 1 / 30
 
 export function Preview() {
   const { project, selected, t, seek } = useStory()
@@ -64,7 +60,6 @@ export function Preview() {
     setPlaying(!playing)
   }
 
-  const sizeTag = project.size.replace(':', 'x')
 
   return (
     <section className="preview">
@@ -91,16 +86,6 @@ export function Preview() {
           Loop slide {selected + 1}
         </label>
       </div>
-      {span && (
-        <div className="controls">
-          <button onClick={() => exportPng(project, theme, span.end - FRAME, `slide-${selected + 1}-${sizeTag}.png`)}>
-            Download PNG (slide {selected + 1}, final frame)
-          </button>
-          <button onClick={() => exportPng(project, theme, t, `frame-${t.toFixed(2)}s-${sizeTag}.png`)}>
-            Download PNG (current frame)
-          </button>
-        </div>
-      )}
     </section>
   )
 }

@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { useStory } from './store'
 import { themes } from './themes'
 import { Editor } from './ui/Editor'
+import { ExportPanel } from './ui/ExportPanel'
 import { Preview } from './ui/Preview'
 
 export default function App() {
@@ -37,7 +38,10 @@ export default function App() {
         </label>
       </header>
       <main className="workspace">
-        <Preview />
+        <div className="stage-column">
+          <Preview />
+          <ExportPanel />
+        </div>
         <Editor />
       </main>
     </div>
