@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { sampleProject } from './model/sample'
+import { locate } from './render/timeline'
 import { redo, resetHistory, undo, useStory } from './store'
 
 const ids = () => useStory.getState().project.slides.map((s) => s.id)
@@ -50,6 +51,14 @@ describe('story store', () => {
     expect(ids()).toEqual(original)
     redo()
     expect(ids()).toHaveLength(2)
+  })
+
+  it('shows the selected slide fully revealed, not the previous slide', () => {
+    useStory.getState().select(2)
+    const { project, t } = useStory.getState()
+    // At a slide's first frame the transition hasn't started, so the previous slide would show.
+    expect(locate(project, t)).toMatchObject({ segment: { kind: 'slide', index: 2 } })
+    expect(locate(project, t)!.local).toBeGreaterThan(3.9)
   })
 
   it('does not record selection or playhead changes', () => {

@@ -1,7 +1,5 @@
-import { useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import type { Slide } from '../model/schema'
-import { slideTypes } from '../slides/registry'
+import { slideModule, slideTypes } from '../slides/registry'
 import { useStory } from '../store'
 import { SlideForm } from './forms'
 import { SlideStrip } from './SlideStrip'
@@ -21,7 +19,6 @@ export function Editor() {
       moveSlide: s.moveSlide,
     })),
   )
-  const [newType, setNewType] = useState<Slide['type']>('metric')
   const slide = s.slides[s.selected]
   const n = s.selected + 1
 
@@ -31,6 +28,11 @@ export function Editor() {
       <MusicPanel />
       <SlideStrip slides={s.slides} selected={s.selected} onSelect={s.select} onMove={s.moveSlide} />
       <div className="toolbar" role="toolbar" aria-label={`Slide ${n}`}>
+        {slide && (
+          <strong className="slide-title">
+            Slide {n} · {slideModule(slide).label}
+          </strong>
+        )}
         <button onClick={() => s.moveSlide(s.selected, s.selected - 1)} disabled={s.selected === 0} aria-label={`Move slide ${n} earlier`}>
           ◀
         </button>
@@ -45,15 +47,13 @@ export function Editor() {
         <button onClick={() => s.deleteSlide(s.selected)} disabled={s.slides.length <= 1}>
           Delete
         </button>
-        <span className="spacer" />
-        <select value={newType} onChange={(e) => setNewType(e.target.value as Slide['type'])} aria-label="New slide type">
-          {Object.values(slideTypes).map((m) => (
-            <option key={m.type} value={m.type}>
-              {m.label}
-            </option>
-          ))}
-        </select>
-        <button onClick={() => s.addSlide(newType)}>Add slide</button>
+      </div>
+      <div className="toolbar" role="toolbar" aria-label="Add a slide after the selected one">
+        {Object.values(slideTypes).map((m) => (
+          <button key={m.type} onClick={() => s.addSlide(m.type)}>
+            + {m.label} slide
+          </button>
+        ))}
       </div>
       {slide && <SlideForm key={slide.id} slide={slide} onChange={(patch) => s.updateSlide(s.selected, patch)} />}
     </section>

@@ -50,6 +50,11 @@ function oneLine(ctx: Ctx, text: string, maxW: number): string {
   return wrapText(ctx, text, maxW, 1)[0] ?? ''
 }
 
+/** List and bar layouts show a thumbnail per item when any item has an image, so rows stay aligned. */
+function showsThumbs(s: RankingSlide): boolean {
+  return s.items.some((i) => i.imageId !== null)
+}
+
 function valueText(s: RankingSlide, item: RankingItem, k = 1): string {
   return item.value === null ? '—' : formatValue(item.value * k, s.format, item.value)
 }
@@ -62,6 +67,8 @@ function drawList(st: ItemStyle, area: Area, t: number): void {
   const rowH = Math.min(area.h / n, type.scale.name * 1.6)
   const size = Math.min(type.scale.name * 0.8, rowH * 0.5)
   const rankW = size * 1.7
+  const thumb = showsThumbs(s) ? rowH * 0.78 : 0
+  const thumbW = thumb ? thumb + size * 0.4 : 0
   let y = area.y + (area.h - rowH * n) / 2
 
   ctx.textBaseline = 'middle'
@@ -84,9 +91,15 @@ function drawList(st: ItemStyle, area: Area, t: number): void {
     if (value) ctx.fillText(value, area.x + area.w + dx, cy)
     ctx.textAlign = 'left'
 
+    if (thumb) {
+      const img = item.imageId ? rc.images[item.imageId] : undefined
+      drawImageBox(ctx, img, area.x + rankW + dx, cy - thumb / 2, thumb, thumb, thumb * 0.12, colors.placeholder)
+    }
+
     ctx.font = font(type.bodyStrongWeight, size, type.bodyFamily)
     ctx.fillStyle = item.label ? (isFirst ? first : colors.text) : colors.placeholder
-    ctx.fillText(oneLine(ctx, item.label || PLACEHOLDER_LABEL, area.w - rankW - valueW), area.x + rankW + dx, cy)
+    const labelX = area.x + rankW + thumbW
+    ctx.fillText(oneLine(ctx, item.label || PLACEHOLDER_LABEL, area.w - rankW - thumbW - valueW), labelX + dx, cy)
     y += rowH
   })
 }
@@ -99,6 +112,10 @@ function drawBars(st: ItemStyle, area: Area, t: number): void {
   const rowH = Math.min(area.h / n, type.scale.name * 2)
   const size = Math.min(type.scale.text, rowH * 0.3)
   const barH = rowH * 0.34
+  // The thumbnail spans the label line and the bar.
+  const thumb = showsThumbs(s) ? size * 1.35 + barH : 0
+  const x = area.x + (thumb ? thumb + size * 0.5 : 0)
+  const w = area.x + area.w - x
   const max = Math.max(0, ...s.items.map((i) => i.value ?? 0))
   let y = area.y + (area.h - rowH * n) / 2
 
@@ -120,18 +137,22 @@ function drawBars(st: ItemStyle, area: Area, t: number): void {
     ctx.textAlign = 'left'
     ctx.font = font(type.bodyStrongWeight, size, type.bodyFamily)
     ctx.fillStyle = item.label ? colors.text : colors.placeholder
-    ctx.fillText(oneLine(ctx, `${rank + 1}. ${item.label || PLACEHOLDER_LABEL}`, area.w - valueW), area.x, y)
+    if (thumb) {
+      const img = item.imageId ? rc.images[item.imageId] : undefined
+      drawImageBox(ctx, img, area.x, y, thumb, thumb, thumb * 0.12, colors.placeholder)
+    }
+    ctx.fillText(oneLine(ctx, `${rank + 1}. ${item.label || PLACEHOLDER_LABEL}`, w - valueW), x, y)
 
     const barY = y + size * 1.35
-    const full = max > 0 && item.value !== null ? (item.value / max) * area.w : 0
+    const full = max > 0 && item.value !== null ? (item.value / max) * w : 0
     ctx.fillStyle = colors.placeholder
-    roundedRect(ctx, area.x, barY, area.w, barH, barH / 2)
+    roundedRect(ctx, x, barY, w, barH, barH / 2)
     ctx.globalAlpha = baseAlpha * k * 0.35
     ctx.fill()
     ctx.globalAlpha = baseAlpha * k
     if (full > 0) {
       ctx.fillStyle = isFirst ? first : colors.text
-      roundedRect(ctx, area.x, barY, Math.max(barH, full * grow), barH, barH / 2)
+      roundedRect(ctx, x, barY, Math.max(barH, full * grow), barH, barH / 2)
       ctx.fill()
     }
     y += rowH
