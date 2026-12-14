@@ -17,7 +17,7 @@ function mulberry32(seed: number) {
 export function drawBackground(ctx: Ctx, rc: RenderContext, localT: number): void {
   const { width: W, height: H, theme } = rc
   const bgs = theme.colors.backgrounds
-  const bg = bgs[rc.slideIndex % bgs.length]
+  const bg = bgs[rc.variant % bgs.length]
 
   let fill: string | CanvasGradient
   if (bg.kind === 'solid' || bg.stops.length === 1) {
@@ -36,7 +36,7 @@ export function drawBackground(ctx: Ctx, rc: RenderContext, localT: number): voi
 
   const deco = theme.decoration
   if (deco.kind === 'blobs' && deco.count > 0) {
-    const rand = mulberry32(1000 + rc.slideIndex * 7919)
+    const rand = mulberry32(1000 + rc.variant * 7919)
     ctx.fillStyle = deco.color
     for (let i = 0; i < deco.count; i++) {
       const bx = rand() * W

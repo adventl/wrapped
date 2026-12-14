@@ -31,10 +31,33 @@ export type MetricSlide = z.infer<typeof MetricSlide>
 export const Slide = z.discriminatedUnion('type', [MetricSlide])
 export type Slide = z.infer<typeof Slide>
 
+/** Optional title card before the slides. */
+export const Intro = z.object({
+  enabled: z.boolean(),
+  title: z.string(),
+  subtitle: z.string(),
+  handle: z.string(),
+  year: z.string(),
+})
+export type Intro = z.infer<typeof Intro>
+
+/** Optional closing card after the slides. */
+export const Outro = z.object({
+  enabled: z.boolean(),
+  line: z.string(),
+  handle: z.string(),
+})
+export type Outro = z.infer<typeof Outro>
+
+/** Bump when the shape changes, and add a step to model/migrations.ts. */
+export const SCHEMA_VERSION = 2
+
 export const Project = z.object({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(SCHEMA_VERSION),
   size: z.enum(['9:16', '4:5', '1:1']),
   themeId: z.string(),
-  slides: z.array(Slide),
+  intro: Intro,
+  slides: z.array(Slide).min(1),
+  outro: Outro,
 })
 export type Project = z.infer<typeof Project>

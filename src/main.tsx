@@ -6,6 +6,11 @@ import '@fontsource/inter/500.css'
 import '@fontsource/inter/800.css'
 import './index.css'
 import App from './App.tsx'
+import { restoreProject, startAutosave } from './persist/autosave'
+
+// Restore before the first render, so the sample doesn't flash and isn't undoable.
+await restoreProject()
+startAutosave()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

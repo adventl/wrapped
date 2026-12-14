@@ -1,0 +1,59 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { sampleProject } from './model/sample'
+import { redo, resetHistory, undo, useStory } from './store'
+
+const ids = () => useStory.getState().project.slides.map((s) => s.id)
+
+describe('story store', () => {
+  beforeEach(() => {
+    useStory.getState().setProject(sampleProject())
+    resetHistory()
+  })
+
+  it('adds, duplicates, moves and deletes slides, keeping the selection on the changed slide', () => {
+    const { addSlide, duplicateSlide, moveSlide, deleteSlide } = useStory.getState()
+    addSlide('metric')
+    expect(ids()).toHaveLength(4)
+    expect(useStory.getState().selected).toBe(1)
+
+    duplicateSlide(0)
+    expect(ids()[1]).not.toBe(ids()[0])
+    expect(useStory.getState().project.slides[1]).toMatchObject({ metricName: 'Total views' })
+
+    const before = ids()
+    moveSlide(0, 2)
+    expect(ids()).toEqual([before[1], before[2], before[0], before[3], before[4]])
+    expect(useStory.getState().selected).toBe(2)
+
+    deleteSlide(2)
+    expect(ids()).not.toContain(before[0])
+  })
+
+  it('never deletes the last slide', () => {
+    const { deleteSlide } = useStory.getState()
+    for (let i = 0; i < 5; i++) deleteSlide(0)
+    expect(ids()).toHaveLength(1)
+  })
+
+  it('undoes and redoes project changes', async () => {
+    const original = ids()
+    useStory.getState().deleteSlide(2)
+    // Changes in a quick burst are one undo step; wait for the burst to end.
+    await new Promise((r) => setTimeout(r, 700))
+    useStory.getState().deleteSlide(0)
+    expect(ids()).toHaveLength(1)
+
+    undo()
+    expect(ids()).toHaveLength(2)
+    undo()
+    expect(ids()).toEqual(original)
+    redo()
+    expect(ids()).toHaveLength(2)
+  })
+
+  it('does not record selection or playhead changes', () => {
+    useStory.getState().select(2)
+    useStory.getState().seek(5)
+    expect(useStory.temporal.getState().pastStates).toHaveLength(0)
+  })
+})

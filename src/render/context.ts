@@ -14,8 +14,8 @@ export interface RenderContext {
   /** Content stays inside these margins (Instagram draws its UI over 9:16 edges). */
   safe: Safe
   theme: Theme
-  /** Position of the slide in the story; varies backgrounds and decoration. */
-  slideIndex: number
+  /** Position of the segment (intro, slide or outro) in the story; varies backgrounds and decoration. */
+  variant: number
 }
 
 export function safeArea(size: SizeId): Safe {
@@ -24,7 +24,7 @@ export function safeArea(size: SizeId): Safe {
   return { top: 100, right: 100, bottom: 100, left: 100 }
 }
 
-export function makeContext(size: SizeId, theme: Theme, slideIndex: number): RenderContext {
+export function makeContext(size: SizeId, theme: Theme, variant: number): RenderContext {
   const { width, height } = SIZES[size]
-  return { width, height, safe: safeArea(size), theme, slideIndex }
+  return { width, height, safe: safeArea(size), theme, variant }
 }

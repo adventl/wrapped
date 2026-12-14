@@ -3,20 +3,25 @@ import { slideModule } from '../slides/registry'
 import type { Ctx } from '../slides/types'
 import type { Theme } from '../themes/schema'
 import { drawBackground } from './background'
+import { drawIntro, drawOutro } from './cards'
 import { makeContext } from './context'
 import { progress } from './easing'
-import { locate, slideSpans } from './timeline'
+import { locate, segments, type Segment } from './timeline'
 
 export interface RenderOptions {
-  /** Draw only the slide at t, without the cross-fade from the previous one (single-slide exports). */
+  /** Draw only the segment at t, without the cross-fade from the previous one (single-slide exports). */
   isolated?: boolean
 }
 
-function drawSlide(ctx: Ctx, project: Project, theme: Theme, index: number, localT: number): void {
-  const slide = project.slides[index]
-  const rc = makeContext(project.size, theme, index)
+function drawSegment(ctx: Ctx, project: Project, theme: Theme, segment: Segment, localT: number): void {
+  const rc = makeContext(project.size, theme, segment.position)
   drawBackground(ctx, rc, localT)
-  slideModule(slide).draw(ctx, slide, localT, rc)
+  if (segment.kind === 'intro') drawIntro(ctx, project.intro, localT, rc)
+  else if (segment.kind === 'outro') drawOutro(ctx, project.outro, localT, rc)
+  else {
+    const slide = project.slides[segment.index]
+    slideModule(slide).draw(ctx, slide, localT, rc)
+  }
 }
 
 /**
@@ -30,18 +35,19 @@ export function renderFrame(ctx: Ctx, project: Project, theme: Theme, t: number,
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
     return
   }
+  const { segment, local } = at
   const { transition, transitionSeconds } = theme.motion
-  const inTransition = !options.isolated && transition === 'fade' && at.index > 0 && at.local < transitionSeconds
+  const inTransition = !options.isolated && transition === 'fade' && segment.position > 0 && local < transitionSeconds
 
   if (inTransition) {
-    // Cross-fade: the previous slide's last frame underneath, the new slide fading in on top.
-    const prev = slideSpans(project)[at.index - 1]
-    drawSlide(ctx, project, theme, at.index - 1, prev.end - prev.start)
+    // Cross-fade: the previous segment's last frame underneath, the new one fading in on top.
+    const prev = segments(project)[segment.position - 1]
+    drawSegment(ctx, project, theme, prev, prev.end - prev.start)
     ctx.save()
-    ctx.globalAlpha = progress(at.local, 0, transitionSeconds)
-    drawSlide(ctx, project, theme, at.index, at.local)
+    ctx.globalAlpha = progress(local, 0, transitionSeconds)
+    drawSegment(ctx, project, theme, segment, local)
     ctx.restore()
   } else {
-    drawSlide(ctx, project, theme, at.index, at.local)
+    drawSegment(ctx, project, theme, segment, local)
   }
 }

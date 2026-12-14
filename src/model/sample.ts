@@ -1,48 +1,52 @@
-import type { Project } from './schema'
+import type { Intro, MetricSlide, Outro, Project } from './schema'
+import { SCHEMA_VERSION } from './schema'
+import { metricSlide } from '../slides/metric'
+
+export function newId(): string {
+  return crypto.randomUUID()
+}
+
+const NO_INTRO: Intro = { enabled: false, title: '', subtitle: '', handle: '', year: '' }
+const NO_OUTRO: Outro = { enabled: false, line: '', handle: '' }
+
+/** An empty story: one blank Metric slide. */
+export function blankProject(): Project {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    size: '9:16',
+    themeId: 'bold-gradients',
+    intro: NO_INTRO,
+    slides: [metricSlide.create(newId())],
+    outro: NO_OUTRO,
+  }
+}
+
+function metric(id: string, fields: Partial<MetricSlide>): MetricSlide {
+  return { ...metricSlide.create(id), ...fields }
+}
 
 /** The story a new user starts from: placeholder numbers to overwrite. */
 export function sampleProject(): Project {
   return {
-    schemaVersion: 1,
-    size: '9:16',
-    themeId: 'bold-gradients',
+    ...blankProject(),
+    intro: { enabled: true, title: 'My year in review', subtitle: 'The highlights, in numbers', handle: '@yourhandle', year: '2026' },
     slides: [
-      {
-        id: 'slide-1',
-        type: 'metric',
-        duration: 4,
+      metric('slide-1', {
         value: 1_240_000,
         format: 'millions',
         metricName: 'Total views',
         text: 'Your posts were seen more than ever this year.',
-        prefix: '',
-        suffix: '',
         label: 'Your year in views',
-      },
-      {
-        id: 'slide-2',
-        type: 'metric',
-        duration: 4,
+      }),
+      metric('slide-2', {
         value: 3_870,
-        format: 'plain',
         metricName: 'New followers',
         text: 'Welcome to everyone who joined along the way.',
         prefix: '+',
-        suffix: '',
         label: 'Your community grew',
-      },
-      {
-        id: 'slide-3',
-        type: 'metric',
-        duration: 4,
-        value: 8.4,
-        format: 'percent',
-        metricName: 'Engagement rate',
-        text: '',
-        prefix: '',
-        suffix: '',
-        label: 'Your best month',
-      },
+      }),
+      metric('slide-3', { value: 8.4, format: 'percent', metricName: 'Engagement rate', label: 'Your best month' }),
     ],
+    outro: { enabled: true, line: 'Thanks for a great year', handle: '@yourhandle' },
   }
 }
