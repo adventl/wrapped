@@ -8,8 +8,9 @@ describe('export clips', () => {
   const project = sampleProject()
   const theme = themes[0]
 
-  it('renders the whole story at 30 fps, ending one frame before the end', () => {
+  it('renders the whole story at 60 fps, ending one frame before the end', () => {
     const total = storyDuration(project)
+    expect(FPS).toBe(60)
     const times = frameTimes(storyClip(project, theme), FPS)
     expect(times).toHaveLength(total * FPS)
     expect(times[0]).toBe(0)

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useAssets } from '../assets/assets'
 import { mixMusic } from '../audio/mix'
-import { clipDuration, GIF_WIDTHS, slideClip, storyClip, type Clip } from '../export/clip'
+import { clipDuration, FPS, GIF_WIDTHS, slideClip, storyClip, type Clip } from '../export/clip'
 import { renderPng } from '../export/png'
 import { canEncodeAac, canExportMp4 } from '../export/support'
 import type { Project } from '../model/schema'
@@ -11,8 +11,8 @@ import { useStory } from '../store'
 import { getTheme, loadThemeFonts } from '../themes'
 import { timeLeft, useExportJob, type ExportResult, type JobState } from './useExportJob'
 
-/** The last frame of a slide, one 30 fps frame before the next slide starts. */
-const FRAME = 1 / 30
+/** The last frame of a slide, one video frame before the next slide starts. */
+const FRAME = 1 / FPS
 
 type Support = 'checking' | 'yes' | 'no'
 

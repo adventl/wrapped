@@ -11,7 +11,7 @@ export async function canExportMp4(size: SizeId): Promise<boolean> {
   const { width, height } = SIZES[size]
   try {
     const { supported } = await VideoEncoder.isConfigSupported({
-      codec: 'avc1.640028', // H.264 High profile, level 4.0: enough for 1080 x 1920 at 30 fps
+      codec: 'avc1.64002a', // H.264 High profile, level 4.2: enough for 1080 x 1920 at 60 fps
       width,
       height,
       bitrate: 8_000_000,

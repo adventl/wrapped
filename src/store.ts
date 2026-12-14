@@ -2,6 +2,7 @@ import { temporal } from 'zundo'
 import { create } from 'zustand'
 import { newId, sampleProject } from './model/sample'
 import type { Intro, Music, Outro, Project, SizeId, Slide } from './model/schema'
+import { FPS } from './export/clip'
 import { slideSpans } from './render/timeline'
 import { slideTypes } from './slides/registry'
 
@@ -48,7 +49,7 @@ function groupBursts<A extends unknown[]>(save: (...args: A) => void): (...args:
  * the preview would still show the previous slide (transitions blend from it).
  */
 function finalFrame(project: Project, index: number): number {
-  return slideSpans(project)[index].end - 1 / 30
+  return slideSpans(project)[index].end - 1 / FPS
 }
 
 function withSlides(s: StoryState, slides: Slide[], selected: number): Partial<StoryState> {

@@ -4,8 +4,12 @@ import type { RenderOptions } from '../render/renderFrame'
 import { slideSpans, storyDuration } from '../render/timeline'
 import type { Theme } from '../themes/schema'
 
-/** Video exports run at a fixed frame rate, independent of how fast the device renders. */
-export const FPS = 30
+/**
+ * Video exports run at a fixed frame rate, independent of how fast the device
+ * renders. The preview's "final frame" of a slide is one frame at this rate
+ * before its end.
+ */
+export const FPS = 60
 /** GIFs run at a lower frame rate, and by default a smaller width, to keep files small. */
 export const GIF_FPS = 15
 export const GIF_WIDTHS = [540, 1080] as const
