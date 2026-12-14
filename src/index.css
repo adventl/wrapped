@@ -38,7 +38,11 @@ button.active { background: #f1f1f5; color: #121216; border-color: #f1f1f5; }
 .timeline { grid-area: timeline; }
 .card-preview { grid-area: preview; }
 .configuration { grid-area: configuration; }
-.panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+/* Each column is a card, a shade lighter than the page. */
+.panel {
+  display: flex; flex-direction: column; gap: 16px; min-width: 0;
+  padding: 16px; border-radius: 12px; border: 1px solid #2a2a33; background: #17171c;
+}
 .panel h2 { font-size: 13px; margin: 0; text-transform: uppercase; letter-spacing: 0.08em; color: #9a9aa8; }
 .panel h3 { font-size: 13px; margin: 8px 0 -8px; color: #9a9aa8; }
 
@@ -102,6 +106,7 @@ button.active { background: #f1f1f5; color: #121216; border-color: #f1f1f5; }
 /* Phone: one column, preview first; the slides become a scrolling row. */
 @media (max-width: 800px) {
   .workspace { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'preview' 'timeline' 'configuration'; padding: 12px; }
+  .panel { padding: 12px; }
   .stage { --stage-max-height: min(55vh, 640px); }
   .slide-strip { flex-direction: row; overflow-x: auto; padding-bottom: 6px; }
   .slide-strip li { flex: none; width: 104px; }
