@@ -1,6 +1,7 @@
 import type { MetricSlide } from '../model/schema'
 import { formatValue } from '../model/format'
 import { easings, progress } from '../render/easing'
+import { drawCover, drawImageBox } from '../render/image'
 import { font, wrapText } from '../render/text'
 import type { SlideTypeModule } from './types'
 
@@ -11,6 +12,9 @@ const PLACEHOLDER_NAME = 'Metric name'
 const LABEL_IN = 0.1
 const VALUE_IN = 0.25
 const FADE = 0.4
+/** The background photo zooms in by this much over BG_ZOOM_SECONDS. */
+const BG_ZOOM = 0.08
+const BG_ZOOM_SECONDS = 5
 
 export const metricSlide: SlideTypeModule<MetricSlide> = {
   type: 'metric',
@@ -27,7 +31,10 @@ export const metricSlide: SlideTypeModule<MetricSlide> = {
     prefix: '',
     suffix: '',
     label: '',
+    image: null,
   }),
+
+  assets: (s) => (s.image ? [s.image.assetId] : []),
 
   missingFields: (s) => [
     ...(s.value === null ? ['Value'] : []),
@@ -42,6 +49,16 @@ export const metricSlide: SlideTypeModule<MetricSlide> = {
     const x = safe.left
     // Multiply with any alpha the caller set (for example during a cross-fade).
     const baseAlpha = ctx.globalAlpha
+    const img = s.image ? rc.images[s.image.assetId] : undefined
+
+    // Background photo: fades in and slowly zooms, under the theme's overlay for contrast.
+    if (s.image?.placement === 'background' && img) {
+      ctx.globalAlpha = baseAlpha * progress(t, 0, 0.6)
+      drawCover(ctx, img, 0, 0, W, H, 1 + BG_ZOOM * progress(t, 0, BG_ZOOM_SECONDS))
+      ctx.fillStyle = colors.overlay
+      ctx.fillRect(0, 0, W, H)
+      ctx.globalAlpha = baseAlpha
+    }
 
     // Fonts. The value's size is fitted to its final text so it doesn't jump during the count-up.
     const labelFont = font(type.bodyStrongWeight, type.scale.label, type.bodyFamily)
@@ -68,11 +85,22 @@ export const metricSlide: SlideTypeModule<MetricSlide> = {
     const nameLineH = type.scale.name * 1.15
     const textLineH = type.scale.text * 1.4
     const gap = type.scale.text * 0.8
-    const blockH = labelH + valueH + nameLines.length * nameLineH + (textLines.length ? gap + textLines.length * textLineH : 0)
+    // Card photo: a rounded square at the top of the block.
+    const cardSize = s.image?.placement === 'card' ? Math.min(maxW * 0.5, (H - safe.top - safe.bottom) * 0.28) : 0
+    const cardH = cardSize ? cardSize + gap * 1.5 : 0
+    const blockH = cardH + labelH + valueH + nameLines.length * nameLineH + (textLines.length ? gap + textLines.length * textLineH : 0)
     let y = safe.top + (H - safe.top - safe.bottom - blockH) / 2
 
     ctx.textBaseline = 'top'
     ctx.textAlign = 'left'
+
+    if (cardSize) {
+      const k = ease(progress(t, 0, 0.6))
+      ctx.globalAlpha = baseAlpha * k
+      drawImageBox(ctx, img, x, y + (1 - k) * 30, cardSize, cardSize, cardSize * 0.08, colors.placeholder)
+      ctx.globalAlpha = baseAlpha
+      y += cardH
+    }
 
     // Label: fades and rises in.
     if (s.label) {

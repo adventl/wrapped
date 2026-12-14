@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { SIZES } from '../model/schema'
 import { renderFrame } from '../render/renderFrame'
 import { slideSpans, storyDuration } from '../render/timeline'
+import { useAssets } from '../assets/assets'
 import { useStory } from '../store'
 import { getTheme, loadThemeFonts } from '../themes'
 
@@ -15,6 +16,7 @@ export function Preview() {
   const slideStart = span?.start ?? 0
   const slideEnd = span?.end ?? total
 
+  const images = useAssets((s) => s.images)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [playing, setPlaying] = useState(false)
   const [loopSlide, setLoopSlide] = useState(false)
@@ -52,8 +54,8 @@ export function Preview() {
 
   useEffect(() => {
     const ctx = canvasRef.current?.getContext('2d')
-    if (ctx && fontsReady) renderFrame(ctx, project, theme, t)
-  }, [project, theme, t, width, height, fontsReady])
+    if (ctx && fontsReady) renderFrame(ctx, project, theme, t, { images })
+  }, [project, theme, t, width, height, fontsReady, images])
 
   const togglePlay = () => {
     if (!playing && !loopSlide && t >= total) seek(0)

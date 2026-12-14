@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
+import { useAssets } from '../assets/assets'
 import { slideClip, storyClip } from '../export/clip'
 import { renderPng } from '../export/png'
 import { canExportMp4 } from '../export/support'
@@ -32,7 +33,7 @@ export function ExportPanel() {
     run('Exporting the story as MP4', async (control) => {
       await loadThemeFonts(theme)
       const { exportMp4 } = await import('../export/mp4')
-      return { blob: await exportMp4(storyClip(project, theme), control), filename: `story-${sizeTag}.mp4` }
+      return { blob: await exportMp4(storyClip(project, theme, useAssets.getState().images), control), filename: `story-${sizeTag}.mp4` }
     })
 
   const exportSlide = () =>
@@ -40,7 +41,7 @@ export function ExportPanel() {
       await loadThemeFonts(theme)
       const { exportMp4 } = await import('../export/mp4')
       return {
-        blob: await exportMp4(slideClip(project, theme, selected), control),
+        blob: await exportMp4(slideClip(project, theme, selected, useAssets.getState().images), control),
         filename: `slide-${selected + 1}-${sizeTag}.mp4`,
       }
     })
@@ -48,7 +49,7 @@ export function ExportPanel() {
   const exportFrame = (t: number, filename: string) =>
     run('Exporting PNG', async () => {
       await loadThemeFonts(theme)
-      return { blob: await renderPng(project, theme, t, { isolated: true }), filename }
+      return { blob: await renderPng(project, theme, t, { isolated: true, images: useAssets.getState().images }), filename }
     })
 
   if (!span) return null

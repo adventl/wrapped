@@ -4,17 +4,19 @@ import type { Ctx } from '../slides/types'
 import type { Theme } from '../themes/schema'
 import { drawBackground } from './background'
 import { drawIntro, drawOutro } from './cards'
-import { makeContext } from './context'
+import { makeContext, type Images } from './context'
 import { progress } from './easing'
 import { locate, segments, type Segment } from './timeline'
 
 export interface RenderOptions {
   /** Draw only the segment at t, without the cross-fade from the previous one (single-slide exports). */
   isolated?: boolean
+  /** Decoded images by asset id. */
+  images?: Images
 }
 
-function drawSegment(ctx: Ctx, project: Project, theme: Theme, segment: Segment, localT: number): void {
-  const rc = makeContext(project.size, theme, segment.position)
+function drawSegment(ctx: Ctx, project: Project, theme: Theme, segment: Segment, localT: number, images: Images): void {
+  const rc = makeContext(project.size, theme, segment.position, images)
   drawBackground(ctx, rc, localT)
   if (segment.kind === 'intro') drawIntro(ctx, project.intro, localT, rc)
   else if (segment.kind === 'outro') drawOutro(ctx, project.outro, localT, rc)
@@ -36,18 +38,19 @@ export function renderFrame(ctx: Ctx, project: Project, theme: Theme, t: number,
     return
   }
   const { segment, local } = at
+  const images = options.images ?? {}
   const { transition, transitionSeconds } = theme.motion
   const inTransition = !options.isolated && transition === 'fade' && segment.position > 0 && local < transitionSeconds
 
   if (inTransition) {
     // Cross-fade: the previous segment's last frame underneath, the new one fading in on top.
     const prev = segments(project)[segment.position - 1]
-    drawSegment(ctx, project, theme, prev, prev.end - prev.start)
+    drawSegment(ctx, project, theme, prev, prev.end - prev.start, images)
     ctx.save()
     ctx.globalAlpha = progress(local, 0, transitionSeconds)
-    drawSegment(ctx, project, theme, segment, local)
+    drawSegment(ctx, project, theme, segment, local, images)
     ctx.restore()
   } else {
-    drawSegment(ctx, project, theme, segment, local)
+    drawSegment(ctx, project, theme, segment, local, images)
   }
 }

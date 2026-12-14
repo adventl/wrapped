@@ -10,6 +10,8 @@ export interface SlideTypeModule<S extends Slide = Slide> {
   create(id: string): S
   /** Seconds the slide lasts, if the type computes it; otherwise the slide's own duration. */
   duration?(slide: S): number
+  /** Ids of the images (and other assets) the slide uses. */
+  assets(slide: S): string[]
   /** Names of required fields that are still empty. */
   missingFields(slide: S): string[]
   /** Draws the slide's content (not its background) at `localT` seconds into the slide. */

@@ -1,16 +1,25 @@
 import { get, set } from 'idb-keyval'
+import { loadAssets, pruneAssets } from '../assets/assets'
+import { projectAssets } from '../assets/projectAssets'
 import { loadProject } from '../model/migrations'
 import { resetHistory, useStory } from '../store'
 
 const PROJECT_KEY = 'project'
 const AUTOSAVE_DELAY_MS = 1000
 
-/** Puts the last autosaved project back, if there is one. Starts a fresh undo history. */
+/**
+ * Puts the last autosaved project and its images back, if there is one, and
+ * deletes stored images it no longer uses. Starts a fresh undo history.
+ */
 export async function restoreProject(): Promise<void> {
   try {
     const saved = await get(PROJECT_KEY)
     if (!saved) return
-    useStory.getState().setProject(loadProject(saved))
+    const project = loadProject(saved)
+    const ids = projectAssets(project)
+    await loadAssets(ids)
+    await pruneAssets(ids)
+    useStory.getState().setProject(project)
     resetHistory()
   } catch (error) {
     console.warn('Could not restore the autosaved project; starting from the sample.', error)

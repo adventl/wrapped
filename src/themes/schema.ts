@@ -23,6 +23,8 @@ export const Theme = z.object({
     muted: Color,
     accent: Color,
     placeholder: Color,
+    /** Laid over background photos so text stays readable. */
+    overlay: Color.default('rgba(0,0,0,0.45)'),
   }),
   type: z.object({
     displayFamily: z.string(),
@@ -45,6 +47,12 @@ export const Theme = z.object({
     transition: z.enum(['none', 'fade']),
     transitionSeconds: z.number().min(0),
   }),
+  /** Per-slide-type tweaks. */
+  overrides: z
+    .object({
+      ranking: z.object({ firstAccent: Color.optional() }).optional(),
+    })
+    .default({}),
   decoration: z.object({
     kind: z.enum(['none', 'blobs']),
     count: z.number().int().min(0).default(0),

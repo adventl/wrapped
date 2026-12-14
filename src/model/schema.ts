@@ -24,11 +24,44 @@ export const MetricSlide = z.object({
   prefix: z.string(),
   suffix: z.string(),
   label: z.string(),
+  /** Optional photo: a card with the stat, or the full background behind a theme overlay. */
+  image: z
+    .object({
+      assetId: z.string(),
+      placement: z.enum(['card', 'background']),
+    })
+    .nullable(),
 })
 export type MetricSlide = z.infer<typeof MetricSlide>
 
-// Later slide types join this union (Ranking, Animation...).
-export const Slide = z.discriminatedUnion('type', [MetricSlide])
+export const RankingItem = z.object({
+  id: z.string(),
+  label: z.string(),
+  value: z.number().nullable(),
+  imageId: z.string().nullable(),
+})
+export type RankingItem = z.infer<typeof RankingItem>
+
+export const RANKING_MIN_ITEMS = 3
+export const RANKING_MAX_ITEMS = 10
+
+export const RankingSlide = z.object({
+  id: z.string(),
+  type: z.literal('ranking'),
+  /** Seconds, 3 to 5. The slide stretches beyond this to fit its reveal (see slides/ranking.ts). */
+  duration: z.number().min(3).max(5),
+  title: z.string(),
+  /** In rank order: the first item is #1. */
+  items: z.array(RankingItem).min(RANKING_MIN_ITEMS).max(RANKING_MAX_ITEMS),
+  /** topDown reveals #1 first; countdown reveals last place first and ends on #1. */
+  order: z.enum(['topDown', 'countdown']),
+  layout: z.enum(['list', 'bars', 'grid']),
+  format: ValueFormat,
+})
+export type RankingSlide = z.infer<typeof RankingSlide>
+
+// Later slide types join this union (Animation...).
+export const Slide = z.discriminatedUnion('type', [MetricSlide, RankingSlide])
 export type Slide = z.infer<typeof Slide>
 
 /** Optional title card before the slides. */

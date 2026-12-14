@@ -1,11 +1,6 @@
 import { ValueFormat, type MetricSlide } from '../../model/schema'
-
-const FORMAT_LABELS: Record<ValueFormat, string> = {
-  plain: 'Plain (12,400)',
-  thousands: 'Thousands (12.4K)',
-  millions: 'Millions (1.2M)',
-  percent: 'Percent (8.4%)',
-}
+import { ImagePicker } from '../ImagePicker'
+import { FORMAT_LABELS } from './formatLabels'
 
 export function MetricForm({ slide, onChange }: { slide: MetricSlide; onChange: (patch: Partial<MetricSlide>) => void }) {
   return (
@@ -63,6 +58,28 @@ export function MetricForm({ slide, onChange }: { slide: MetricSlide; onChange: 
         </span>
         <textarea rows={2} value={slide.text} onChange={(e) => onChange({ text: e.target.value })} />
       </label>
+      <fieldset>
+        <legend>
+          Image <small>(optional)</small>
+        </legend>
+        <ImagePicker
+          assetId={slide.image?.assetId ?? null}
+          label="Image"
+          onChange={(assetId) => onChange({ image: assetId ? { assetId, placement: slide.image?.placement ?? 'card' } : null })}
+        />
+        {slide.image && (
+          <label>
+            Placement
+            <select
+              value={slide.image.placement}
+              onChange={(e) => onChange({ image: { ...slide.image!, placement: e.target.value as 'card' | 'background' } })}
+            >
+              <option value="card">Card with the stat</option>
+              <option value="background">Full background, with an overlay</option>
+            </select>
+          </label>
+        )}
+      </fieldset>
       <label>
         Duration: {slide.duration} s
         <input

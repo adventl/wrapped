@@ -6,7 +6,8 @@ const ids = () => useStory.getState().project.slides.map((s) => s.id)
 
 describe('story store', () => {
   beforeEach(() => {
-    useStory.getState().setProject(sampleProject())
+    // Three Metric slides.
+    useStory.getState().setProject({ ...sampleProject(), slides: sampleProject().slides.slice(0, 3) })
     resetHistory()
   })
 

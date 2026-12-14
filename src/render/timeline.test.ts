@@ -4,8 +4,13 @@ import { CARD_SECONDS, locate, slideSpans, storyDuration } from './timeline'
 
 describe('timeline', () => {
   const sample = sampleProject()
-  // Three 4 s slides, no intro or outro.
-  const bare = { ...sample, intro: { ...sample.intro, enabled: false }, outro: { ...sample.outro, enabled: false } }
+  // Three 4 s Metric slides, no intro or outro.
+  const bare = {
+    ...sample,
+    intro: { ...sample.intro, enabled: false },
+    slides: sample.slides.slice(0, 3),
+    outro: { ...sample.outro, enabled: false },
+  }
 
   it('sums slide durations', () => {
     expect(storyDuration(bare)).toBe(12)
@@ -19,7 +24,7 @@ describe('timeline', () => {
   })
 
   it('adds the intro before and the outro after the slides', () => {
-    const project = sampleProject()
+    const project = { ...sample, slides: bare.slides }
     expect(storyDuration(project)).toBe(12 + 2 * CARD_SECONDS)
     expect(locate(project, 1)).toMatchObject({ segment: { kind: 'intro' }, local: 1 })
     expect(slideSpans(project)[0]).toMatchObject({ index: 0, start: CARD_SECONDS, position: 1 })

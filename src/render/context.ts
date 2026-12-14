@@ -16,7 +16,11 @@ export interface RenderContext {
   theme: Theme
   /** Position of the segment (intro, slide or outro) in the story; varies backgrounds and decoration. */
   variant: number
+  /** Decoded images by asset id. A missing id draws a placeholder. */
+  images: Images
 }
+
+export type Images = Readonly<Record<string, ImageBitmap>>
 
 export function safeArea(size: SizeId): Safe {
   // 9:16 margins are estimates, to check against the current Instagram UI.
@@ -24,7 +28,7 @@ export function safeArea(size: SizeId): Safe {
   return { top: 100, right: 100, bottom: 100, left: 100 }
 }
 
-export function makeContext(size: SizeId, theme: Theme, variant: number): RenderContext {
+export function makeContext(size: SizeId, theme: Theme, variant: number, images: Images): RenderContext {
   const { width, height } = SIZES[size]
-  return { width, height, safe: safeArea(size), theme, variant }
+  return { width, height, safe: safeArea(size), theme, variant, images }
 }

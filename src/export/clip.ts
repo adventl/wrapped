@@ -1,4 +1,5 @@
 import type { Project } from '../model/schema'
+import type { Images } from '../render/context'
 import type { RenderOptions } from '../render/renderFrame'
 import { slideSpans, storyDuration } from '../render/timeline'
 import type { Theme } from '../themes/schema'
@@ -15,14 +16,14 @@ export interface Clip {
   render: RenderOptions
 }
 
-export function storyClip(project: Project, theme: Theme): Clip {
-  return { project, theme, start: 0, end: storyDuration(project), render: {} }
+export function storyClip(project: Project, theme: Theme, images: Images = {}): Clip {
+  return { project, theme, start: 0, end: storyDuration(project), render: { images } }
 }
 
 /** One slide on its own, with no cross-fade from the slide before it. */
-export function slideClip(project: Project, theme: Theme, index: number): Clip {
+export function slideClip(project: Project, theme: Theme, index: number, images: Images = {}): Clip {
   const span = slideSpans(project)[index]
-  return { project, theme, start: span.start, end: span.end, render: { isolated: true } }
+  return { project, theme, start: span.start, end: span.end, render: { isolated: true, images } }
 }
 
 export function clipDuration(clip: Clip): number {

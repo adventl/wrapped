@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
+import { assetFiles, putAsset } from '../assets/assets'
+import { projectAssets } from '../assets/projectAssets'
 import { downloadBlob } from '../export/download'
 import { blankProject, sampleProject } from '../model/sample'
 import { SIZES, type SizeId } from '../model/schema'
@@ -42,16 +44,17 @@ export function TopBar() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const save = () => {
+  const save = async () => {
     const { project } = useStory.getState()
-    const bytes = encodeProjectFile(project, [])
+    const bytes = encodeProjectFile(project, await assetFiles(projectAssets(project)))
     downloadBlob(new Blob([bytes as BlobPart], { type: 'application/zip' }), `story${PROJECT_EXTENSION}`)
   }
 
   const open = async (file: File) => {
     setFileError(null)
     try {
-      const { project } = decodeProjectFile(new Uint8Array(await file.arrayBuffer()))
+      const { project, assets } = decodeProjectFile(new Uint8Array(await file.arrayBuffer()))
+      await Promise.all(assets.map((a) => putAsset(a.id, new Blob([a.bytes as BlobPart], { type: a.type }))))
       setProject(project)
     } catch (e) {
       setFileError(e instanceof Error ? e.message : String(e))

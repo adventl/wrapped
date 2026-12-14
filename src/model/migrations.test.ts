@@ -9,13 +9,20 @@ describe('loadProject', () => {
     expect(loadProject(structuredClone(project))).toEqual(project)
   })
 
-  it('upgrades a version 1 project (no intro or outro)', () => {
-    const { intro: _intro, outro: _outro, ...v1 } = { ...sampleProject(), schemaVersion: 1 }
+  it('upgrades a version 1 project (no intro or outro, only Metric slides without images)', () => {
+    const sample = sampleProject()
+    const v1 = {
+      schemaVersion: 1,
+      size: sample.size,
+      themeId: sample.themeId,
+      slides: sample.slides.filter((s) => s.type === 'metric').map(({ image: _image, ...s }) => s),
+    }
     const project = loadProject(v1)
     expect(project.schemaVersion).toBe(SCHEMA_VERSION)
     expect(project.intro.enabled).toBe(false)
     expect(project.outro.enabled).toBe(false)
-    expect(project.slides).toHaveLength(3)
+    expect(project.slides).toHaveLength(v1.slides.length)
+    expect(project.slides[0]).toMatchObject({ type: 'metric', image: null })
   })
 
   it('rejects newer versions and damaged projects with a readable error', () => {

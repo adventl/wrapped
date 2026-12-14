@@ -1,6 +1,7 @@
-import type { Intro, MetricSlide, Outro, Project } from './schema'
+import type { Intro, MetricSlide, Outro, Project, RankingSlide } from './schema'
 import { SCHEMA_VERSION } from './schema'
 import { metricSlide } from '../slides/metric'
+import { rankingSlide } from '../slides/ranking'
 
 export function newId(): string {
   return crypto.randomUUID()
@@ -25,6 +26,14 @@ function metric(id: string, fields: Partial<MetricSlide>): MetricSlide {
   return { ...metricSlide.create(id), ...fields }
 }
 
+function ranking(id: string, fields: Partial<RankingSlide>, items: [string, number][]): RankingSlide {
+  return {
+    ...rankingSlide.create(id),
+    ...fields,
+    items: items.map(([label, value], i) => ({ id: `${id}-item-${i + 1}`, label, value, imageId: null })),
+  }
+}
+
 /** The story a new user starts from: placeholder numbers to overwrite. */
 export function sampleProject(): Project {
   return {
@@ -46,6 +55,13 @@ export function sampleProject(): Project {
         label: 'Your community grew',
       }),
       metric('slide-3', { value: 8.4, format: 'percent', metricName: 'Engagement rate', label: 'Your best month' }),
+      ranking('slide-4', { title: 'Your top hashtags', layout: 'bars', order: 'countdown' }, [
+        ['#travel', 412],
+        ['#coffee', 287],
+        ['#sunset', 230],
+        ['#weekend', 164],
+        ['#friends', 121],
+      ]),
     ],
     outro: { enabled: true, line: 'Thanks for a great year', handle: '@yourhandle' },
   }
