@@ -2,7 +2,6 @@ import { temporal } from 'zundo'
 import { create } from 'zustand'
 import { newId, sampleProject } from './model/sample'
 import type { Intro, Music, Outro, Project, SizeId, Slide } from './model/schema'
-import { FPS } from './export/clip'
 import { slideSpans } from './render/timeline'
 import { slideTypes } from './slides/registry'
 
@@ -11,7 +10,7 @@ interface StoryState {
   selected: number
   /** Preview playhead, in seconds from the start of the story. */
   t: number
-  /** Selects a slide and shows its final frame, with everything revealed. */
+  /** Selects a slide and moves the playhead to its start. */
   select: (index: number) => void
   seek: (t: number) => void
   setProject: (project: Project) => void
@@ -44,17 +43,14 @@ function groupBursts<A extends unknown[]>(save: (...args: A) => void): (...args:
   }
 }
 
-/**
- * The last frame of a slide: everything has appeared. At the slide's start,
- * the preview would still show the previous slide (transitions blend from it).
- */
-function finalFrame(project: Project, index: number): number {
-  return slideSpans(project)[index].end - 1 / FPS
+/** Where a slide starts, so playing from there shows its transition in and its whole animation. */
+function slideStart(project: Project, index: number): number {
+  return slideSpans(project)[index].start
 }
 
 function withSlides(s: StoryState, slides: Slide[], selected: number): Partial<StoryState> {
   const project = { ...s.project, slides }
-  return { project, selected, t: finalFrame(project, selected) }
+  return { project, selected, t: slideStart(project, selected) }
 }
 
 export const useStory = create<StoryState>()(
@@ -63,7 +59,7 @@ export const useStory = create<StoryState>()(
       project: sampleProject(),
       selected: 0,
       t: 0,
-      select: (selected) => set((s) => ({ selected, t: finalFrame(s.project, selected) })),
+      select: (selected) => set((s) => ({ selected, t: slideStart(s.project, selected) })),
       seek: (t) => set({ t }),
       setProject: (project) => set({ project, selected: 0, t: 0 }),
       setSize: (size) => set((s) => ({ project: { ...s.project, size } })),

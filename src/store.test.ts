@@ -74,12 +74,10 @@ describe('story store', () => {
     expect(useStory.getState().selected).toBe(2)
   })
 
-  it('shows the selected slide fully revealed, not the previous slide', () => {
+  it('moves the playhead to the start of the selected slide', () => {
     useStory.getState().select(2)
     const { project, t } = useStory.getState()
-    // At a slide's first frame the transition hasn't started, so the previous slide would show.
-    expect(locate(project, t)).toMatchObject({ segment: { kind: 'slide', index: 2 } })
-    expect(locate(project, t)!.local).toBeGreaterThan(3.9)
+    expect(locate(project, t)).toMatchObject({ segment: { kind: 'slide', index: 2 }, local: 0 })
   })
 
   it('does not record selection or playhead changes', () => {
