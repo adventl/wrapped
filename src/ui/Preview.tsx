@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { SIZES } from '../model/schema'
 import { renderFrame } from '../render/renderFrame'
-import { slideSpans, storyDuration } from '../render/timeline'
+import { locate, slideSpans, storyDuration } from '../render/timeline'
 import { useAssets } from '../assets/assets'
 import { useStory } from '../store'
 import { getTheme, loadThemeFonts } from '../themes'
@@ -57,8 +57,11 @@ export function Preview() {
 
   useEffect(() => {
     const ctx = canvasRef.current?.getContext('2d')
-    if (ctx && fontsReady) renderFrame(ctx, project, theme, t, { images })
-  }, [project, theme, t, width, height, fontsReady, images])
+    // Paused right at a slide's start (as after selecting it), show that slide's own
+    // first frame rather than the previous slide it is about to transition from.
+    const atStart = !playing && locate(project, t)?.local === 0
+    if (ctx && fontsReady) renderFrame(ctx, project, theme, t, { images, isolated: atStart })
+  }, [project, theme, t, width, height, fontsReady, images, playing])
 
   const togglePlay = () => {
     if (!playing && !loopSlide && t >= total) seek(0)

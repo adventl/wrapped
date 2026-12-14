@@ -9,7 +9,10 @@ import { easings, progress } from './easing'
 import { locate, segments, type Segment } from './timeline'
 
 export interface RenderOptions {
-  /** Draw only the segment at t, without the cross-fade from the previous one (single-slide exports). */
+  /**
+   * Draw only the segment at t, without the transition from the previous one
+   * (single-slide exports, and the paused preview at a slide's start).
+   */
   isolated?: boolean
   /** Decoded images by asset id. */
   images?: Images
