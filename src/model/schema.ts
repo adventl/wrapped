@@ -82,6 +82,18 @@ export const Outro = z.object({
 })
 export type Outro = z.infer<typeof Outro>
 
+/** Background music for MP4 exports. The audio itself is an asset. */
+export const Music = z.object({
+  assetId: z.string(),
+  /** File name, shown in the editor. */
+  name: z.string(),
+  /** Seconds into the track where the story starts. */
+  offset: z.number().min(0),
+  /** 0 to 1. */
+  volume: z.number().min(0).max(1),
+})
+export type Music = z.infer<typeof Music>
+
 /** Bump when the shape changes, and add a step to model/migrations.ts. */
 export const SCHEMA_VERSION = 2
 
@@ -92,5 +104,6 @@ export const Project = z.object({
   intro: Intro,
   slides: z.array(Slide).min(1),
   outro: Outro,
+  music: Music.nullable(),
 })
 export type Project = z.infer<typeof Project>

@@ -1,5 +1,6 @@
 import { del, get, keys, set } from 'idb-keyval'
 import { create } from 'zustand'
+import { decodeAudio } from '../audio/mix'
 import type { AssetFile } from '../persist/projectFile'
 
 /**
@@ -9,9 +10,10 @@ import type { AssetFile } from '../persist/projectFile'
  */
 interface AssetState {
   images: Record<string, ImageBitmap>
+  audio: Record<string, AudioBuffer>
 }
 
-export const useAssets = create<AssetState>(() => ({ images: {} }))
+export const useAssets = create<AssetState>(() => ({ images: {}, audio: {} }))
 
 const blobs = new Map<string, Blob>()
 const urls = new Map<string, string>()
@@ -21,6 +23,9 @@ async function decode(id: string, blob: Blob): Promise<void> {
   if (blob.type.startsWith('image/')) {
     const bitmap = await createImageBitmap(blob)
     useAssets.setState((s) => ({ images: { ...s.images, [id]: bitmap } }))
+  } else if (blob.type.startsWith('audio/')) {
+    const buffer = await decodeAudio(blob)
+    useAssets.setState((s) => ({ audio: { ...s.audio, [id]: buffer } }))
   }
 }
 

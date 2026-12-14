@@ -1,4 +1,5 @@
 import { SIZES, type SizeId } from '../model/schema'
+import { SAMPLE_RATE } from '../audio/mix'
 import { FPS } from './clip'
 
 /**
@@ -15,6 +16,22 @@ export async function canExportMp4(size: SizeId): Promise<boolean> {
       height,
       bitrate: 8_000_000,
       framerate: FPS,
+    })
+    return supported === true
+  } catch {
+    return false
+  }
+}
+
+/** Whether this browser can encode AAC audio, for music in MP4 exports. */
+export async function canEncodeAac(): Promise<boolean> {
+  if (typeof AudioEncoder === 'undefined') return false
+  try {
+    const { supported } = await AudioEncoder.isConfigSupported({
+      codec: 'mp4a.40.2', // AAC-LC
+      sampleRate: SAMPLE_RATE,
+      numberOfChannels: 2,
+      bitrate: 192_000,
     })
     return supported === true
   } catch {

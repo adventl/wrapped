@@ -7,13 +7,14 @@ type Raw = Record<string, unknown>
  * at a time. The key is the version a step upgrades from.
  */
 const steps: Record<number, (p: Raw) => Raw> = {
-  // v2 added the optional intro and outro cards, and images on Metric slides.
+  // v2 added the optional intro and outro cards, images on Metric slides, and music.
   1: (p) => ({
     ...p,
     schemaVersion: 2,
     slides: (p.slides as Raw[]).map((s) => ({ ...s, image: null })),
     intro: { enabled: false, title: '', subtitle: '', handle: '', year: '' },
     outro: { enabled: false, line: '', handle: '' },
+    music: null,
   }),
 }
 

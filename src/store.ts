@@ -1,7 +1,7 @@
 import { temporal } from 'zundo'
 import { create } from 'zustand'
 import { newId, sampleProject } from './model/sample'
-import type { Intro, Outro, Project, SizeId, Slide } from './model/schema'
+import type { Intro, Music, Outro, Project, SizeId, Slide } from './model/schema'
 import { slideSpans } from './render/timeline'
 import { slideTypes } from './slides/registry'
 
@@ -18,6 +18,7 @@ interface StoryState {
   setTheme: (themeId: string) => void
   setIntro: (patch: Partial<Intro>) => void
   setOutro: (patch: Partial<Outro>) => void
+  setMusic: (music: Music | null) => void
   updateSlide: (index: number, patch: Partial<Slide>) => void
   addSlide: (type: Slide['type']) => void
   duplicateSlide: (index: number) => void
@@ -60,6 +61,7 @@ export const useStory = create<StoryState>()(
       setTheme: (themeId) => set((s) => ({ project: { ...s.project, themeId } })),
       setIntro: (patch) => set((s) => ({ project: { ...s.project, intro: { ...s.project.intro, ...patch } } })),
       setOutro: (patch) => set((s) => ({ project: { ...s.project, outro: { ...s.project.outro, ...patch } } })),
+      setMusic: (music) => set((s) => ({ project: { ...s.project, music } })),
       updateSlide: (index, patch) =>
         set((s) => ({
           project: {

@@ -19,6 +19,7 @@ export function blankProject(): Project {
     intro: NO_INTRO,
     slides: [metricSlide.create(newId())],
     outro: NO_OUTRO,
+    music: null,
   }
 }
 

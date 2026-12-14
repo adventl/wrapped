@@ -24,6 +24,11 @@ const EXTENSIONS: Record<string, string> = {
 }
 const TYPES = Object.fromEntries(Object.entries(EXTENSIONS).map(([type, ext]) => [ext, type]))
 
+/** The media type for a file name's extension, if it's one the app stores. */
+export function typeForFileName(name: string): string | undefined {
+  return TYPES[name.split('.').pop()?.toLowerCase() ?? '']
+}
+
 export function encodeProjectFile(project: Project, assets: AssetFile[]): Uint8Array {
   const files: Record<string, Uint8Array> = { 'project.json': strToU8(JSON.stringify(project, null, 2)) }
   for (const a of assets) files[`assets/${a.id}.${EXTENSIONS[a.type] ?? 'bin'}`] = a.bytes

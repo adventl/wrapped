@@ -5,6 +5,7 @@ import { slideTypes } from '../slides/registry'
 import { useStory } from '../store'
 import { SlideForm } from './forms'
 import { SlideStrip } from './SlideStrip'
+import { MusicPanel } from './MusicPanel'
 import { StoryCards } from './StoryCards'
 
 export function Editor() {
@@ -27,6 +28,7 @@ export function Editor() {
   return (
     <section className="editor">
       <StoryCards />
+      <MusicPanel />
       <SlideStrip slides={s.slides} selected={s.selected} onSelect={s.select} onMove={s.moveSlide} />
       <div className="toolbar" role="toolbar" aria-label={`Slide ${n}`}>
         <button onClick={() => s.moveSlide(s.selected, s.selected - 1)} disabled={s.selected === 0} aria-label={`Move slide ${n} earlier`}>

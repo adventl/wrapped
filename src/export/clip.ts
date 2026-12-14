@@ -6,6 +6,9 @@ import type { Theme } from '../themes/schema'
 
 /** Video exports run at a fixed frame rate, independent of how fast the device renders. */
 export const FPS = 30
+/** GIFs run at a lower frame rate, and by default a smaller width, to keep files small. */
+export const GIF_FPS = 15
+export const GIF_WIDTHS = [540, 1080] as const
 
 /** A stretch of the story to export: [start, end) in story seconds. */
 export interface Clip {
@@ -14,6 +17,8 @@ export interface Clip {
   start: number
   end: number
   render: RenderOptions
+  /** Music already mixed to the clip's length (see audio/mix.ts). */
+  audio?: AudioBuffer
 }
 
 export function storyClip(project: Project, theme: Theme, images: Images = {}): Clip {

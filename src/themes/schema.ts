@@ -10,14 +10,16 @@ export const Theme = z.object({
     backgrounds: z
       .array(
         z.object({
-          kind: z.enum(['solid', 'linear']),
+          kind: z.enum(['solid', 'linear', 'radial']),
           stops: z.array(Color).min(1),
           /** Degrees, for linear gradients. */
           angle: z.number().default(160),
+          /** Centre of a radial gradient, as fractions of the width and height. */
+          center: z.tuple([z.number(), z.number()]).default([0.5, 0.35]),
         }),
       )
       .min(1),
-    /** Slowly rotates linear gradients over a slide, in degrees per second. 0 = static. */
+    /** Slowly rotates linear gradients (and drifts radial ones) over a slide, in degrees per second. 0 = static. */
     backgroundDrift: z.number().default(0),
     text: Color,
     muted: Color,
@@ -44,7 +46,8 @@ export const Theme = z.object({
   motion: z.object({
     easing: z.enum(['linear', 'easeOutCubic', 'easeOutQuart']),
     countUpSeconds: z.number().positive(),
-    transition: z.enum(['none', 'fade']),
+    /** How each slide enters over the previous one. */
+    transition: z.enum(['none', 'fade', 'slideUp', 'zoom']),
     transitionSeconds: z.number().min(0),
   }),
   /** Per-slide-type tweaks. */
@@ -54,7 +57,8 @@ export const Theme = z.object({
     })
     .default({}),
   decoration: z.object({
-    kind: z.enum(['none', 'blobs']),
+    /** blobs: soft circles; rules: thin horizontal lines. */
+    kind: z.enum(['none', 'blobs', 'rules']),
     count: z.number().int().min(0).default(0),
     color: Color.default('rgba(255,255,255,0.12)'),
   }),

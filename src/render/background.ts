@@ -22,6 +22,14 @@ export function drawBackground(ctx: Ctx, rc: RenderContext, localT: number): voi
   let fill: string | CanvasGradient
   if (bg.kind === 'solid' || bg.stops.length === 1) {
     fill = bg.stops[0]
+  } else if (bg.kind === 'radial') {
+    // The centre drifts in a slow circle.
+    const drift = (theme.colors.backgroundDrift * localT * Math.PI) / 180
+    const cx = W * bg.center[0] + Math.cos(drift) * W * 0.06
+    const cy = H * bg.center[1] + Math.sin(drift) * H * 0.04
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.hypot(W, H) * 0.75)
+    bg.stops.forEach((c, i) => g.addColorStop(i / (bg.stops.length - 1), c))
+    fill = g
   } else {
     const angle = ((bg.angle + theme.colors.backgroundDrift * localT) * Math.PI) / 180
     const dx = Math.sin(angle)
@@ -49,6 +57,15 @@ export function drawBackground(ctx: Ctx, rc: RenderContext, localT: number): voi
       ctx.beginPath()
       ctx.arc(x, y, r, 0, Math.PI * 2)
       ctx.fill()
+    }
+  } else if (deco.kind === 'rules' && deco.count > 0) {
+    // Thin full-width lines that ease in from the left.
+    const rand = mulberry32(2000 + rc.variant * 7919)
+    ctx.fillStyle = deco.color
+    for (let i = 0; i < deco.count; i++) {
+      const y = (0.08 + rand() * 0.84) * H
+      const len = W * (0.3 + rand() * 0.7) * Math.min(1, localT / 0.8 + 0.2)
+      ctx.fillRect(rand() < 0.5 ? 0 : W - len, y, len, 2)
     }
   }
 }

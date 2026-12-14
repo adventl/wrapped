@@ -5,7 +5,7 @@ import type { Theme } from '../themes/schema'
 import { drawBackground } from './background'
 import { drawIntro, drawOutro } from './cards'
 import { makeContext, type Images } from './context'
-import { progress } from './easing'
+import { easings, progress } from './easing'
 import { locate, segments, type Segment } from './timeline'
 
 export interface RenderOptions {
@@ -40,14 +40,24 @@ export function renderFrame(ctx: Ctx, project: Project, theme: Theme, t: number,
   const { segment, local } = at
   const images = options.images ?? {}
   const { transition, transitionSeconds } = theme.motion
-  const inTransition = !options.isolated && transition === 'fade' && segment.position > 0 && local < transitionSeconds
+  const inTransition = !options.isolated && transition !== 'none' && segment.position > 0 && local < transitionSeconds
 
   if (inTransition) {
-    // Cross-fade: the previous segment's last frame underneath, the new one fading in on top.
+    // The previous segment's last frame underneath, the new one entering on top.
     const prev = segments(project)[segment.position - 1]
     drawSegment(ctx, project, theme, prev, prev.end - prev.start, images)
+    const p = progress(local, 0, transitionSeconds)
+    const eased = easings.easeOutCubic(p)
+    const { width: W, height: H } = ctx.canvas
     ctx.save()
-    ctx.globalAlpha = progress(local, 0, transitionSeconds)
+    ctx.globalAlpha = p
+    if (transition === 'slideUp') ctx.translate(0, (1 - eased) * H * 0.2)
+    if (transition === 'zoom') {
+      const scale = 1.12 - 0.12 * eased
+      ctx.translate(W / 2, H / 2)
+      ctx.scale(scale, scale)
+      ctx.translate(-W / 2, -H / 2)
+    }
     drawSegment(ctx, project, theme, segment, local, images)
     ctx.restore()
   } else {

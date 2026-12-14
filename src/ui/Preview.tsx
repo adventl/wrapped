@@ -5,6 +5,7 @@ import { slideSpans, storyDuration } from '../render/timeline'
 import { useAssets } from '../assets/assets'
 import { useStory } from '../store'
 import { getTheme, loadThemeFonts } from '../themes'
+import { useMusicPreview } from './useMusicPreview'
 
 export function Preview() {
   const { project, selected, t, seek } = useStory()
@@ -22,6 +23,8 @@ export function Preview() {
   const [loopSlide, setLoopSlide] = useState(false)
   const [fontsLoadedFor, setFontsLoadedFor] = useState<string | null>(null)
   const fontsReady = fontsLoadedFor === theme.id
+  // Music plays along with the whole story; looping one slide stays silent.
+  useMusicPreview(playing && !loopSlide, project.music, total)
 
   useEffect(() => {
     let cancelled = false
@@ -78,7 +81,11 @@ export function Preview() {
           max={total}
           step={0.01}
           value={t}
-          onChange={(e) => seek(e.target.valueAsNumber)}
+          onChange={(e) => {
+            // Scrubbing pauses, so the music restarts in sync on the next Play.
+            setPlaying(false)
+            seek(e.target.valueAsNumber)
+          }}
         />
         <span className="time">
           {t.toFixed(1)} / {total.toFixed(1)} s
