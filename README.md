@@ -28,3 +28,10 @@ npm run build    # static files in dist/
 - `src/themes/` – each `*.json` file is a theme, validated against `schema.ts` at build time.
 - `src/export/` – exporters (PNG for now).
 - `src/ui/` – the editor and preview.
+
+## Deploy
+
+Every push to `main` runs `.github/workflows/deploy.yml`, which tests, builds and
+publishes the site to https://adventl.github.io/wrapped/.
+
+One-time setup: in the repo's Settings → Pages, set Source to **GitHub Actions**.
