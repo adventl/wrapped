@@ -9,6 +9,7 @@ import {
 } from '@dnd-kit/core'
 import { rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import { Button, Text } from '@mantine/core'
 import type { KeyboardEvent } from 'react'
 import type { Slide } from '../model/schema'
 import { slideModule } from '../slides/registry'
@@ -95,8 +96,12 @@ function StripItem({ slide, index, active, onSelect, onMove }: ItemProps) {
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition, zIndex: isDragging ? 1 : undefined }}
     >
-      <button
-        className={active ? 'active' : ''}
+      <Button
+        variant={active ? 'filled' : 'default'}
+        fullWidth
+        h="auto"
+        p={6}
+        styles={{ label: { flexDirection: 'column', gap: 6 } }}
         aria-current={active ? 'true' : undefined}
         onClick={onSelect}
         title={missing.length ? `Missing: ${missing.join(', ')}` : REORDER_HINT}
@@ -105,11 +110,15 @@ function StripItem({ slide, index, active, onSelect, onMove }: ItemProps) {
         onKeyDown={onKeyDown}
       >
         <SlideThumb index={index} />
-        <span className="caption">
+        <Text component="span" size="sm">
           {index + 1} · {module.label}
-          {missing.length > 0 && <span className="warn" aria-label="has missing fields"> ⚠</span>}
-        </span>
-      </button>
+          {missing.length > 0 && (
+            <Text component="span" c="yellow" aria-label="has missing fields">
+              {' '}⚠
+            </Text>
+          )}
+        </Text>
+      </Button>
     </li>
   )
 }

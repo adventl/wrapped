@@ -1,3 +1,4 @@
+import { Avatar, Button, FileButton, Group, Text } from '@mantine/core'
 import { useRef, useState } from 'react'
 import { assetUrl, useAssets } from '../assets/assets'
 import { importImage } from '../assets/importImage'
@@ -11,14 +12,17 @@ interface Props {
 
 /** Picks an image from the device. It stays in the browser and is never uploaded. */
 export function ImagePicker({ assetId, onChange, label }: Props) {
-  const input = useRef<HTMLInputElement>(null)
+  // Clears the file input after each pick, so picking the same file again still works.
+  const resetFile = useRef<() => void>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Re-render once the image has been decoded, so the thumbnail appears.
   useAssets((s) => (assetId ? s.images[assetId] : undefined))
   const url = assetId ? assetUrl(assetId) : undefined
 
-  const pick = async (file: File) => {
+  const pick = async (file: File | null) => {
+    resetFile.current?.()
+    if (!file) return
     setBusy(true)
     setError(null)
     try {
@@ -31,32 +35,25 @@ export function ImagePicker({ assetId, onChange, label }: Props) {
   }
 
   return (
-    <div className="image-picker">
-      {url ? <img src={url} alt="" className="thumb" /> : <span className="thumb empty" aria-hidden="true" />}
-      <button type="button" onClick={() => input.current?.click()} disabled={busy} aria-label={`${assetId ? 'Change' : 'Choose'} ${label.toLowerCase()}`}>
-        {busy ? 'Loading…' : assetId ? 'Change' : 'Choose image'}
-      </button>
+    <Group gap="xs">
+      <Avatar src={url} alt="" radius="sm" size={44} aria-hidden="true" />
+      <FileButton onChange={pick} accept="image/*" resetRef={resetFile}>
+        {(props) => (
+          <Button {...props} variant="default" disabled={busy} aria-label={`${assetId ? 'Change' : 'Choose'} ${label.toLowerCase()}`}>
+            {busy ? 'Loading…' : assetId ? 'Change' : 'Choose image'}
+          </Button>
+        )}
+      </FileButton>
       {assetId && (
-        <button type="button" onClick={() => onChange(null)} aria-label={`Remove ${label.toLowerCase()}`}>
+        <Button variant="default" onClick={() => onChange(null)} aria-label={`Remove ${label.toLowerCase()}`}>
           Remove
-        </button>
+        </Button>
       )}
-      <input
-        ref={input}
-        type="file"
-        accept="image/*"
-        hidden
-        onChange={(e) => {
-          const file = e.target.files?.[0]
-          e.target.value = ''
-          if (file) pick(file)
-        }}
-      />
       {error && (
-        <small className="notice error" role="alert">
+        <Text size="sm" c="red" role="alert">
           {error}
-        </small>
+        </Text>
       )}
-    </div>
+    </Group>
   )
 }

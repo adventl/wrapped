@@ -1,3 +1,4 @@
+import { Alert, Button, FileButton, Group, Select, Title } from '@mantine/core'
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
@@ -27,7 +28,8 @@ export function TopBar() {
   )
   const canUndo = useStore(useStory.temporal, (s) => s.pastStates.length > 0)
   const canRedo = useStore(useStory.temporal, (s) => s.futureStates.length > 0)
-  const fileInput = useRef<HTMLInputElement>(null)
+  // Clears the file input after each pick, so opening the same file again still works.
+  const resetFile = useRef<() => void>(null)
   const [fileError, setFileError] = useState<string | null>(null)
 
   // Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z (or Ctrl+Y), except in text fields, which keep their own undo.
@@ -50,7 +52,9 @@ export function TopBar() {
     downloadBlob(new Blob([bytes as BlobPart], { type: 'application/zip' }), `story${PROJECT_EXTENSION}`)
   }
 
-  const open = async (file: File) => {
+  const open = async (file: File | null) => {
+    resetFile.current?.()
+    if (!file) return
     setFileError(null)
     try {
       const { project, assets } = decodeProjectFile(new Uint8Array(await file.arrayBuffer()))
@@ -62,56 +66,53 @@ export function TopBar() {
   }
 
   return (
-    <header className="topbar">
-      <h1>Wrapped story generator</h1>
-      <div className="toolbar" role="toolbar" aria-label="Story">
-        <button onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)">
+    <Group component="header" className="topbar" gap="sm" px="lg" py="sm">
+      <Title order={1} fz="lg" mr="auto">
+        Wrapped story generator
+      </Title>
+      <Group gap="xs" role="toolbar" aria-label="Story">
+        <Button variant="default" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)">
           Undo
-        </button>
-        <button onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)">
+        </Button>
+        <Button variant="default" onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)">
           Redo
-        </button>
-        <button onClick={() => setProject(blankProject())}>New</button>
-        <button onClick={() => setProject(sampleProject())}>Sample</button>
-        <button onClick={() => fileInput.current?.click()}>Open…</button>
-        <button onClick={save}>Save</button>
-        <input
-          ref={fileInput}
-          type="file"
-          accept={`${PROJECT_EXTENSION},application/zip`}
-          hidden
-          onChange={(e) => {
-            const file = e.target.files?.[0]
-            e.target.value = ''
-            if (file) open(file)
-          }}
-        />
-      </div>
-      <label>
-        Size
-        <select value={size} onChange={(e) => setSize(e.target.value as SizeId)}>
-          {Object.entries(SIZES).map(([id, s]) => (
-            <option key={id} value={id}>
-              {id} · {s.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Theme
-        <select value={themeId} onChange={(e) => setTheme(e.target.value)}>
-          {themes.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
-      </label>
+        </Button>
+        <Button variant="default" onClick={() => setProject(blankProject())}>
+          New
+        </Button>
+        <Button variant="default" onClick={() => setProject(sampleProject())}>
+          Sample
+        </Button>
+        <FileButton onChange={open} accept={`${PROJECT_EXTENSION},application/zip`} resetRef={resetFile}>
+          {(props) => (
+            <Button {...props} variant="default">
+              Open…
+            </Button>
+          )}
+        </FileButton>
+        <Button variant="default" onClick={save}>
+          Save
+        </Button>
+      </Group>
+      <Select
+        label="Size"
+        allowDeselect={false}
+        value={size}
+        onChange={(id) => id && setSize(id)}
+        data={Object.entries(SIZES).map(([id, s]) => ({ value: id as SizeId, label: `${id} · ${s.label}` }))}
+      />
+      <Select
+        label="Theme"
+        allowDeselect={false}
+        value={themeId}
+        onChange={(id) => id && setTheme(id)}
+        data={themes.map((t) => ({ value: t.id, label: t.name }))}
+      />
       {fileError && (
-        <p className="notice error" role="alert">
+        <Alert color="red" w="100%">
           Couldn't open the file: {fileError}
-        </p>
+        </Alert>
       )}
-    </header>
+    </Group>
   )
 }

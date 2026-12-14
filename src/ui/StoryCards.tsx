@@ -1,3 +1,4 @@
+import { Accordion, Checkbox, SimpleGrid, Stack, TextInput } from '@mantine/core'
 import { useShallow } from 'zustand/react/shallow'
 import { useStory } from '../store'
 
@@ -8,51 +9,54 @@ export function StoryCards() {
   )
 
   return (
-    <div className="cards">
-      <details>
-        <summary>Intro card {intro.enabled ? '(on)' : '(off)'}</summary>
-        <div className="form">
-          <label className="check">
-            <input type="checkbox" checked={intro.enabled} onChange={(e) => setIntro({ enabled: e.target.checked })} />
-            Show an intro card before the slides
-          </label>
-          <div className="row">
-            <label>
-              Title
-              <input value={intro.title} onChange={(e) => setIntro({ title: e.target.value })} />
-            </label>
-            <label>
-              Year
-              <input value={intro.year} inputMode="numeric" onChange={(e) => setIntro({ year: e.target.value })} />
-            </label>
-          </div>
-          <label>
-            Subtitle
-            <input value={intro.subtitle} onChange={(e) => setIntro({ subtitle: e.target.value })} />
-          </label>
-          <label>
-            Handle
-            <input value={intro.handle} placeholder="@yourhandle" onChange={(e) => setIntro({ handle: e.target.value })} />
-          </label>
-        </div>
-      </details>
-      <details>
-        <summary>Outro card {outro.enabled ? '(on)' : '(off)'}</summary>
-        <div className="form">
-          <label className="check">
-            <input type="checkbox" checked={outro.enabled} onChange={(e) => setOutro({ enabled: e.target.checked })} />
-            Show an outro card after the slides
-          </label>
-          <label>
-            Closing line
-            <input value={outro.line} onChange={(e) => setOutro({ line: e.target.value })} />
-          </label>
-          <label>
-            Handle
-            <input value={outro.handle} placeholder="@yourhandle" onChange={(e) => setOutro({ handle: e.target.value })} />
-          </label>
-        </div>
-      </details>
-    </div>
+    <Accordion variant="separated" multiple>
+      <Accordion.Item value="intro">
+        <Accordion.Control>Intro card {intro.enabled ? '(on)' : '(off)'}</Accordion.Control>
+        <Accordion.Panel>
+          <Stack>
+            <Checkbox
+              label="Show an intro card before the slides"
+              checked={intro.enabled}
+              onChange={(e) => setIntro({ enabled: e.currentTarget.checked })}
+            />
+            <SimpleGrid cols={2}>
+              <TextInput label="Title" value={intro.title} onChange={(e) => setIntro({ title: e.currentTarget.value })} />
+              <TextInput
+                label="Year"
+                value={intro.year}
+                inputMode="numeric"
+                onChange={(e) => setIntro({ year: e.currentTarget.value })}
+              />
+            </SimpleGrid>
+            <TextInput label="Subtitle" value={intro.subtitle} onChange={(e) => setIntro({ subtitle: e.currentTarget.value })} />
+            <TextInput
+              label="Handle"
+              value={intro.handle}
+              placeholder="@yourhandle"
+              onChange={(e) => setIntro({ handle: e.currentTarget.value })}
+            />
+          </Stack>
+        </Accordion.Panel>
+      </Accordion.Item>
+      <Accordion.Item value="outro">
+        <Accordion.Control>Outro card {outro.enabled ? '(on)' : '(off)'}</Accordion.Control>
+        <Accordion.Panel>
+          <Stack>
+            <Checkbox
+              label="Show an outro card after the slides"
+              checked={outro.enabled}
+              onChange={(e) => setOutro({ enabled: e.currentTarget.checked })}
+            />
+            <TextInput label="Closing line" value={outro.line} onChange={(e) => setOutro({ line: e.currentTarget.value })} />
+            <TextInput
+              label="Handle"
+              value={outro.handle}
+              placeholder="@yourhandle"
+              onChange={(e) => setOutro({ handle: e.currentTarget.value })}
+            />
+          </Stack>
+        </Accordion.Panel>
+      </Accordion.Item>
+    </Accordion>
   )
 }

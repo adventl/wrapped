@@ -1,8 +1,10 @@
+import { Card, Text, Title } from '@mantine/core'
 import { useShallow } from 'zustand/react/shallow'
 import { slideModule } from '../slides/registry'
 import { useStory } from '../store'
 import { SlideForm } from './forms'
 import { MusicPanel } from './MusicPanel'
+import { PanelTitle } from './PanelTitle'
 import { StoryCards } from './StoryCards'
 
 /** The third column: the fields of the selected slide, then the story-wide intro, outro and music. */
@@ -17,19 +19,21 @@ export function Configuration() {
   const slide = s.slides[s.selected]
 
   return (
-    <section className="panel configuration" aria-labelledby="configuration-heading">
-      <h2 id="configuration-heading">Configuration</h2>
+    <Card component="section" withBorder radius="md" className="panel configuration" aria-labelledby="configuration-heading">
+      <PanelTitle id="configuration-heading">Configuration</PanelTitle>
       {slide && (
         <>
-          <strong>
+          <Text fw={700}>
             Slide {s.selected + 1} · {slideModule(slide).label}
-          </strong>
+          </Text>
           <SlideForm key={slide.id} slide={slide} onChange={(patch) => s.updateSlide(s.selected, patch)} />
         </>
       )}
-      <h3>Story</h3>
+      <Title order={3} fz="sm" c="dimmed">
+        Story
+      </Title>
       <StoryCards />
       <MusicPanel />
-    </section>
+    </Card>
   )
 }

@@ -1,3 +1,4 @@
+import { Button, Checkbox, Group, Slider, Stack, Text } from '@mantine/core'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { SIZES } from '../model/schema'
 import { renderFrame } from '../render/renderFrame'
@@ -60,36 +61,41 @@ export function Preview() {
     setPlaying(!playing)
   }
 
-
   return (
-    <section className="preview">
+    <Stack align="center" gap="sm">
       <div className="stage" style={{ aspectRatio: `${width} / ${height}`, '--ratio': width / height } as CSSProperties}>
         <canvas ref={canvasRef} width={width} height={height} />
       </div>
-      <div className="controls">
-        <button onClick={togglePlay}>{playing ? 'Pause' : 'Play'}</button>
-        <button onClick={() => seek(loopSlide ? slideStart : 0)}>Restart</button>
-        <input
-          type="range"
-          aria-label="Scrub"
+      <Group justify="center" gap="xs" w="100%">
+        <Button variant="default" onClick={togglePlay}>
+          {playing ? 'Pause' : 'Play'}
+        </Button>
+        <Button variant="default" onClick={() => seek(loopSlide ? slideStart : 0)}>
+          Restart
+        </Button>
+        <Slider
+          thumbLabel="Scrub"
+          label={null}
           min={0}
           max={total}
           step={0.01}
           value={t}
-          onChange={(e) => {
+          onChange={(value) => {
             // Scrubbing pauses, so the music restarts in sync on the next Play.
             setPlaying(false)
-            seek(e.target.valueAsNumber)
+            seek(value)
           }}
+          style={{ flex: '1 1 160px' }}
         />
-        <span className="time">
+        <Text miw={90} ta="center" style={{ fontVariantNumeric: 'tabular-nums' }}>
           {t.toFixed(1)} / {total.toFixed(1)} s
-        </span>
-        <label className="check">
-          <input type="checkbox" checked={loopSlide} onChange={(e) => setLoopSlide(e.target.checked)} />
-          Loop slide {selected + 1}
-        </label>
-      </div>
-    </section>
+        </Text>
+        <Checkbox
+          label={`Loop slide ${selected + 1}`}
+          checked={loopSlide}
+          onChange={(e) => setLoopSlide(e.currentTarget.checked)}
+        />
+      </Group>
+    </Stack>
   )
 }

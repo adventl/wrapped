@@ -1,3 +1,4 @@
+import { Alert, Button, Checkbox, Group, Modal, Progress, Select, Stack, Text, Title } from '@mantine/core'
 import { useEffect, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useAssets } from '../assets/assets'
@@ -94,45 +95,46 @@ export function ExportPanel() {
   const mp4Off = busy || mp4 !== 'yes'
 
   return (
-    <section className="export" aria-label="Export">
-      <h2>Export</h2>
-      <div className="controls">
-        <button disabled={mp4Off} onClick={exportStory}>
+    <Stack component="section" aria-label="Export" align="center" gap="sm">
+      <Title order={2} fz="md">
+        Export
+      </Title>
+      <Group justify="center" gap="xs">
+        <Button variant="default" disabled={mp4Off} onClick={exportStory}>
           Story (MP4)
-        </button>
-        <button disabled={mp4Off} onClick={exportSlide}>
+        </Button>
+        <Button variant="default" disabled={mp4Off} onClick={exportSlide}>
           Slide {n} (MP4)
-        </button>
-        <button disabled={mp4Off} onClick={exportAllSlides}>
+        </Button>
+        <Button variant="default" disabled={mp4Off} onClick={exportAllSlides}>
           Each slide (ZIP of MP4s)
-        </button>
-      </div>
+        </Button>
+      </Group>
       {project.music && (
-        <label className="check">
-          <input type="checkbox" checked={slideMusic} onChange={(e) => setSlideMusic(e.target.checked)} />
-          Music in single-slide videos
-        </label>
+        <Checkbox
+          label="Music in single-slide videos"
+          checked={slideMusic}
+          onChange={(e) => setSlideMusic(e.currentTarget.checked)}
+        />
       )}
-      <div className="controls">
-        <button disabled={busy} onClick={exportGif}>
+      <Group justify="center" align="flex-end" gap="xs">
+        <Button variant="default" disabled={busy} onClick={exportGif}>
           Slide {n} (GIF)
-        </button>
-        <label className="check">
-          GIF width
-          <select value={gifWidth} onChange={(e) => setGifWidth(Number(e.target.value))}>
-            {GIF_WIDTHS.map((w) => (
-              <option key={w} value={w}>
-                {w} px{w === GIF_WIDTHS[0] ? ' (smaller file)' : ''}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <div className="controls">
-        <button disabled={busy} onClick={() => exportFrame(span.end - FRAME, `slide-${n}-${sizeTag}.png`)}>
+        </Button>
+        <Select
+          label="GIF width"
+          allowDeselect={false}
+          value={gifWidth}
+          onChange={(w) => w && setGifWidth(w)}
+          data={GIF_WIDTHS.map((w) => ({ value: w, label: `${w} px${w === GIF_WIDTHS[0] ? ' (smaller file)' : ''}` }))}
+        />
+      </Group>
+      <Group justify="center" gap="xs">
+        <Button variant="default" disabled={busy} onClick={() => exportFrame(span.end - FRAME, `slide-${n}-${sizeTag}.png`)}>
           Slide {n} (PNG, final frame)
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="default"
           disabled={busy}
           onClick={() => {
             const t = useStory.getState().t
@@ -140,27 +142,23 @@ export function ExportPanel() {
           }}
         >
           Current frame (PNG)
-        </button>
-      </div>
+        </Button>
+      </Group>
       {mp4 === 'no' && (
-        <p className="notice" role="status">
+        <Alert color="yellow" role="status">
           This browser can't encode MP4 video (H.264 through WebCodecs). Try a recent Chrome, Edge, Firefox or Safari
           26+. GIF and PNG export still work.
-        </p>
+        </Alert>
       )}
       {project.music && aac === 'no' && mp4 === 'yes' && (
-        <p className="notice" role="status">
+        <Alert color="yellow" role="status">
           This browser can't encode AAC audio, so MP4s will be exported without music.
-        </p>
+        </Alert>
       )}
-      {error && (
-        <p className="notice error" role="alert">
-          Export failed: {error}
-        </p>
-      )}
+      {error && <Alert color="red">Export failed: {error}</Alert>}
       {result && !busy && <ShareButton result={result} />}
       {job && <ProgressOverlay job={job} onCancel={cancel} />}
-    </section>
+    </Stack>
   )
 }
 
@@ -172,9 +170,9 @@ function ShareButton({ result }: { result: ExportResult }) {
   const file = new File([result.blob], result.filename, { type: result.blob.type })
   if (!navigator.canShare?.({ files: [file] })) return null
   return (
-    <button onClick={() => navigator.share({ files: [file] }).catch(() => {})}>
+    <Button variant="default" onClick={() => navigator.share({ files: [file] }).catch(() => {})}>
       Share or save to Photos ({result.filename})
-    </button>
+    </Button>
   )
 }
 
@@ -187,18 +185,25 @@ function ProgressOverlay({ job, onCancel }: { job: JobState; onCancel: () => voi
   const pct = Math.round((job.done / job.total) * 100)
 
   return (
-    <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="job-label">
-      <div className="overlay-card">
-        <p id="job-label">{job.label}</p>
-        <progress max={job.total} value={job.done} aria-label="Export progress" />
-        <p className="muted">
+    <Modal
+      opened
+      onClose={() => {}}
+      title={job.label}
+      centered
+      withCloseButton={false}
+      closeOnClickOutside={false}
+      closeOnEscape={false}
+    >
+      <Stack gap="sm">
+        <Progress value={pct} aria-label="Export progress" />
+        <Text c="dimmed">
           {pct}% · {timeLeft(job, now)}
-        </p>
-        <p className="muted">Keep this tab open until the export finishes.</p>
-        <button onClick={onCancel} autoFocus>
+        </Text>
+        <Text c="dimmed">Keep this tab open until the export finishes.</Text>
+        <Button variant="default" onClick={onCancel} data-autofocus>
           Cancel
-        </button>
-      </div>
-    </div>
+        </Button>
+      </Stack>
+    </Modal>
   )
 }

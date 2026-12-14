@@ -1,3 +1,5 @@
+import { ActionIcon, Button, Fieldset, Group, Input, NumberInput, Select, SimpleGrid, Slider, Stack, Text, TextInput } from '@mantine/core'
+import { IconArrowDown, IconArrowUp, IconX } from '@tabler/icons-react'
 import { RANKING_MAX_ITEMS, RANKING_MIN_ITEMS, ValueFormat, type RankingItem, type RankingSlide } from '../../model/schema'
 import { newRankingItem, rankingDuration } from '../../slides/ranking'
 import { ImagePicker } from '../ImagePicker'
@@ -22,111 +24,136 @@ export function RankingForm({ slide, onChange }: { slide: RankingSlide; onChange
   const total = rankingDuration(slide)
 
   return (
-    <form className="form" onSubmit={(e) => e.preventDefault()}>
-      <label>
-        <span>
-          Title <span className="req">*</span>
-        </span>
-        <input value={slide.title} placeholder="Your top 5 posts" onChange={(e) => onChange({ title: e.target.value })} />
-      </label>
-      <div className="row">
-        <label>
-          Layout
-          <select value={slide.layout} onChange={(e) => onChange({ layout: e.target.value as RankingSlide['layout'] })}>
-            {Object.entries(LAYOUTS).map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Reveal order
-          <select value={slide.order} onChange={(e) => onChange({ order: e.target.value as RankingSlide['order'] })}>
-            <option value="topDown">Top-down (#1 first)</option>
-            <option value="countdown">Countdown (ends on #1)</option>
-          </select>
-        </label>
-      </div>
-      <label>
-        Value format
-        <select value={slide.format} onChange={(e) => onChange({ format: e.target.value as ValueFormat })}>
-          {ValueFormat.options.map((f) => (
-            <option key={f} value={f}>
-              {FORMAT_LABELS[f]}
-            </option>
-          ))}
-        </select>
-      </label>
+    <Stack component="form" onSubmit={(e) => e.preventDefault()}>
+      <TextInput
+        label="Title"
+        withAsterisk
+        value={slide.title}
+        placeholder="Your top 5 posts"
+        onChange={(e) => onChange({ title: e.currentTarget.value })}
+      />
+      <SimpleGrid cols={2}>
+        <Select
+          label="Layout"
+          allowDeselect={false}
+          value={slide.layout}
+          onChange={(layout) => layout && onChange({ layout })}
+          data={Object.entries(LAYOUTS).map(([id, name]) => ({ value: id as RankingSlide['layout'], label: name }))}
+        />
+        <Select
+          label="Reveal order"
+          allowDeselect={false}
+          value={slide.order}
+          onChange={(order) => order && onChange({ order })}
+          data={[
+            { value: 'topDown' as const, label: 'Top-down (#1 first)' },
+            { value: 'countdown' as const, label: 'Countdown (ends on #1)' },
+          ]}
+        />
+      </SimpleGrid>
+      <Select
+        label="Value format"
+        allowDeselect={false}
+        value={slide.format}
+        onChange={(format) => format && onChange({ format })}
+        data={ValueFormat.options.map((f) => ({ value: f, label: FORMAT_LABELS[f] }))}
+      />
 
-      <fieldset className="items">
-        <legend>
-          Items, #1 first <span className="req">*</span>{' '}
-          <small>
-            ({RANKING_MIN_ITEMS} to {RANKING_MAX_ITEMS})
-          </small>
-        </legend>
-        <ol>
+      <Fieldset
+        legend={
+          <>
+            Items, #1 first{' '}
+            <Text component="span" c="red">
+              *
+            </Text>{' '}
+            <Text component="span" size="sm" c="dimmed">
+              ({RANKING_MIN_ITEMS} to {RANKING_MAX_ITEMS})
+            </Text>
+          </>
+        }
+      >
+        <Stack component="ol" m={0} p={0} style={{ listStyle: 'none' }}>
           {items.map((item, i) => (
-            <li key={item.id} className="item">
-              <span className="rank" aria-hidden="true">
-                {i + 1}
-              </span>
-              <input
-                aria-label={`Label of item ${i + 1}`}
-                placeholder="Label"
-                value={item.label}
-                onChange={(e) => updateItem(i, { label: e.target.value })}
-              />
-              <input
-                aria-label={`Value of item ${i + 1}`}
-                placeholder="Value"
-                type="number"
-                inputMode="decimal"
-                value={item.value ?? ''}
-                onChange={(e) => updateItem(i, { value: Number.isNaN(e.target.valueAsNumber) ? null : e.target.valueAsNumber })}
-              />
-              <div className="item-actions">
-                <button type="button" onClick={() => moveItem(i, i - 1)} disabled={i === 0} aria-label={`Move item ${i + 1} up`}>
-                  ▲
-                </button>
-                <button
-                  type="button"
+            <Stack component="li" key={item.id} gap="xs">
+              <Group gap="xs" wrap="nowrap">
+                <Text fw={800} c="dimmed" w={28} ta="center" aria-hidden="true">
+                  {i + 1}
+                </Text>
+                <TextInput
+                  flex={2}
+                  aria-label={`Label of item ${i + 1}`}
+                  placeholder="Label"
+                  value={item.label}
+                  onChange={(e) => updateItem(i, { label: e.currentTarget.value })}
+                />
+                <NumberInput
+                  flex={1}
+                  aria-label={`Value of item ${i + 1}`}
+                  placeholder="Value"
+                  inputMode="decimal"
+                  value={item.value ?? ''}
+                  onChange={(v) => updateItem(i, { value: typeof v === 'number' ? v : null })}
+                />
+              </Group>
+              <Group gap="xs" pl={36}>
+                <ActionIcon
+                  variant="default"
+                  size="lg"
+                  onClick={() => moveItem(i, i - 1)}
+                  disabled={i === 0}
+                  aria-label={`Move item ${i + 1} up`}
+                >
+                  <IconArrowUp size={18} />
+                </ActionIcon>
+                <ActionIcon
+                  variant="default"
+                  size="lg"
                   onClick={() => moveItem(i, i + 1)}
                   disabled={i === items.length - 1}
                   aria-label={`Move item ${i + 1} down`}
                 >
-                  ▼
-                </button>
-                <button
-                  type="button"
+                  <IconArrowDown size={18} />
+                </ActionIcon>
+                <ActionIcon
+                  variant="default"
+                  size="lg"
                   onClick={() => setItems(items.filter((_, j) => j !== i))}
                   disabled={items.length <= RANKING_MIN_ITEMS}
                   aria-label={`Remove item ${i + 1}`}
                 >
-                  ✕
-                </button>
-              </div>
-              <ImagePicker assetId={item.imageId} label={`Image for item ${i + 1}`} onChange={(imageId) => updateItem(i, { imageId })} />
-            </li>
+                  <IconX size={18} />
+                </ActionIcon>
+              </Group>
+              <Group pl={36}>
+                <ImagePicker assetId={item.imageId} label={`Image for item ${i + 1}`} onChange={(imageId) => updateItem(i, { imageId })} />
+              </Group>
+            </Stack>
           ))}
-        </ol>
-        <button type="button" onClick={() => setItems([...items, newRankingItem()])} disabled={items.length >= RANKING_MAX_ITEMS}>
+        </Stack>
+        <Button
+          variant="default"
+          mt="md"
+          onClick={() => setItems([...items, newRankingItem()])}
+          disabled={items.length >= RANKING_MAX_ITEMS}
+        >
           Add item
-        </button>
-      </fieldset>
+        </Button>
+      </Fieldset>
 
-      <label>
-        Duration: {slide.duration} s{total > slide.duration && <small> (stretched to {total.toFixed(1)} s to reveal every item)</small>}
-        <input
-          type="range"
+      <Input.Wrapper
+        label={`Duration: ${slide.duration} s`}
+        description={total > slide.duration && `Stretched to ${total.toFixed(1)} s to reveal every item`}
+      >
+        <Slider
+          thumbLabel="Duration"
+          label={null}
           min={3}
           max={5}
           step={0.5}
           value={slide.duration}
-          onChange={(e) => onChange({ duration: e.target.valueAsNumber })}
+          onChange={(duration) => onChange({ duration })}
         />
-      </label>
-    </form>
+      </Input.Wrapper>
+    </Stack>
   )
 }
