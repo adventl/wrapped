@@ -2,8 +2,10 @@ import { useShallow } from 'zustand/react/shallow'
 import { slideModule } from '../slides/registry'
 import { useStory } from '../store'
 import { SlideForm } from './forms'
+import { MusicPanel } from './MusicPanel'
+import { StoryCards } from './StoryCards'
 
-/** The third column: the fields of the selected slide. */
+/** The third column: the fields of the selected slide, then the story-wide intro, outro and music. */
 export function Configuration() {
   const s = useStory(
     useShallow((s) => ({
@@ -25,6 +27,9 @@ export function Configuration() {
           <SlideForm key={slide.id} slide={slide} onChange={(patch) => s.updateSlide(s.selected, patch)} />
         </>
       )}
+      <h3>Story</h3>
+      <StoryCards />
+      <MusicPanel />
     </section>
   )
 }

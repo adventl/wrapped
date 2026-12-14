@@ -4,8 +4,9 @@ import { renderFrame } from '../render/renderFrame'
 import { locate, slideSpans, storyDuration } from '../render/timeline'
 import { useAssets } from '../assets/assets'
 import { useStory } from '../store'
-import { getTheme, loadThemeFonts } from '../themes'
+import { getTheme } from '../themes'
 import { useMusicPreview } from './useMusicPreview'
+import { useThemeFonts } from './useThemeFonts'
 
 export function Preview() {
   const { project, selected, t, seek } = useStory()
@@ -21,18 +22,9 @@ export function Preview() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [playing, setPlaying] = useState(false)
   const [loopSlide, setLoopSlide] = useState(false)
-  const [fontsLoadedFor, setFontsLoadedFor] = useState<string | null>(null)
-  const fontsReady = fontsLoadedFor === theme.id
+  const fontsReady = useThemeFonts(theme)
   // Music plays along with the whole story; looping one slide stays silent.
   useMusicPreview(playing && !loopSlide, project.music, total)
-
-  useEffect(() => {
-    let cancelled = false
-    loadThemeFonts(theme).then(() => !cancelled && setFontsLoadedFor(theme.id))
-    return () => {
-      cancelled = true
-    }
-  }, [theme])
 
   // Playback: advance the playhead by real elapsed time each animation frame.
   useEffect(() => {

@@ -9,8 +9,10 @@ import {
 } from '@dnd-kit/core'
 import { rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import type { KeyboardEvent } from 'react'
 import type { Slide } from '../model/schema'
 import { slideModule } from '../slides/registry'
+import { SlideThumb } from './SlideThumb'
 
 interface Props {
   slides: Slide[]
@@ -19,10 +21,12 @@ interface Props {
   onMove: (from: number, to: number) => void
 }
 
+const REORDER_HINT = 'Drag, or press Alt+arrow keys, to reorder'
+
 /**
  * The slides in story order: a column on wide screens, a scrolling row on phones
  * (the rect strategy sorts either way). Drag to reorder (touch: press and hold first).
- * Keyboard users reorder with the move buttons, so Enter and Space keep selecting.
+ * Keyboard users reorder with Alt+arrow keys, so Enter and Space keep selecting.
  */
 export function SlideStrip({ slides, selected, onSelect, onMove }: Props) {
   const sensors = useSensors(
@@ -40,11 +44,24 @@ export function SlideStrip({ slides, selected, onSelect, onMove }: Props) {
   }
 
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragEnd={onDragEnd}
+      // dnd-kit's default tells screen readers to press Space, which here selects instead.
+      accessibility={{ screenReaderInstructions: { draggable: REORDER_HINT } }}
+    >
       <SortableContext items={slides.map((s) => s.id)} strategy={rectSortingStrategy}>
         <ol className="slide-strip" aria-label="Slides">
           {slides.map((s, i) => (
-            <StripItem key={s.id} slide={s} index={i} active={i === selected} onSelect={() => onSelect(i)} />
+            <StripItem
+              key={s.id}
+              slide={s}
+              index={i}
+              active={i === selected}
+              onSelect={() => onSelect(i)}
+              onMove={(to) => onMove(i, to)}
+            />
           ))}
         </ol>
       </SortableContext>
@@ -52,10 +69,26 @@ export function SlideStrip({ slides, selected, onSelect, onMove }: Props) {
   )
 }
 
-function StripItem({ slide, index, active, onSelect }: { slide: Slide; index: number; active: boolean; onSelect: () => void }) {
+interface ItemProps {
+  slide: Slide
+  index: number
+  active: boolean
+  onSelect: () => void
+  onMove: (to: number) => void
+}
+
+function StripItem({ slide, index, active, onSelect, onMove }: ItemProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: slide.id })
   const module = slideModule(slide)
   const missing = module.missingFields(slide)
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (!e.altKey) return
+    if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') onMove(index - 1)
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') onMove(index + 1)
+    else return
+    e.preventDefault()
+  }
 
   return (
     <li
@@ -66,12 +99,16 @@ function StripItem({ slide, index, active, onSelect }: { slide: Slide; index: nu
         className={active ? 'active' : ''}
         aria-current={active ? 'true' : undefined}
         onClick={onSelect}
-        title={missing.length ? `Missing: ${missing.join(', ')}` : undefined}
+        title={missing.length ? `Missing: ${missing.join(', ')}` : REORDER_HINT}
         {...attributes}
         {...listeners}
+        onKeyDown={onKeyDown}
       >
-        {index + 1} · {module.label}
-        {missing.length > 0 && <span className="warn" aria-label="has missing fields"> ⚠</span>}
+        <SlideThumb index={index} />
+        <span className="caption">
+          {index + 1} · {module.label}
+          {missing.length > 0 && <span className="warn" aria-label="has missing fields"> ⚠</span>}
+        </span>
       </button>
     </li>
   )

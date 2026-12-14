@@ -52,9 +52,29 @@ button.active { background: #f1f1f5; color: #121216; border-color: #f1f1f5; }
 .time { font-variant-numeric: tabular-nums; min-width: 90px; text-align: center; }
 .check { display: flex; gap: 6px; align-items: center; }
 
-.slide-strip { display: flex; flex-direction: column; gap: 8px; list-style: none; margin: 0; padding: 2px; }
-.slide-strip li { flex: none; }
-.slide-strip button { width: 100%; text-align: left; white-space: nowrap; touch-action: manipulation; }
+/* Slide previews: a two-up grid in the timeline column, a scrolling row on phones. */
+.slide-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; list-style: none; margin: 0; padding: 2px; }
+.slide-strip button {
+  width: 100%; padding: 6px; display: flex; flex-direction: column; gap: 6px;
+  white-space: nowrap; touch-action: manipulation;
+}
+.thumb-canvas { width: 100%; height: auto; display: block; border-radius: 6px; background: #000; }
+.slide-strip .caption { font-size: 14px; text-align: center; }
+
+.minibar { display: flex; gap: 8px; padding-top: 12px; border-top: 1px solid #2a2a33; }
+.minibar button, .add-menu summary { min-width: 44px; display: grid; place-items: center; padding: 8px; }
+.add-menu { position: relative; }
+.add-menu summary {
+  list-style: none; min-height: 44px; border-radius: 8px; border: 1px solid #3a3a46; background: #1d1d24; cursor: pointer;
+}
+.add-menu summary::-webkit-details-marker { display: none; }
+.add-menu summary:hover, .add-menu[open] summary { background: #272731; }
+.add-menu .menu {
+  position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 2;
+  display: flex; flex-direction: column; gap: 4px; padding: 6px; min-width: 180px;
+  border-radius: 8px; border: 1px solid #3a3a46; background: #1d1d24;
+}
+.add-menu .menu button { border-color: transparent; text-align: left; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .toolbar .spacer { flex: 1; }
 .cards { display: flex; flex-direction: column; gap: 8px; }
@@ -83,8 +103,8 @@ button.active { background: #f1f1f5; color: #121216; border-color: #f1f1f5; }
 @media (max-width: 800px) {
   .workspace { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'preview' 'timeline' 'configuration'; padding: 12px; }
   .stage { --stage-max-height: min(55vh, 640px); }
-  .slide-strip { flex-direction: row; overflow-x: auto; padding-bottom: 6px; }
-  .slide-strip button { width: auto; }
+  .slide-strip { display: flex; overflow-x: auto; padding-bottom: 6px; }
+  .slide-strip li { flex: none; width: 104px; }
 }
 
 .export { display: flex; flex-direction: column; gap: 10px; align-items: center; }
