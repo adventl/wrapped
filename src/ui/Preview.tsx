@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { SIZES } from '../model/schema'
 import { renderFrame } from '../render/renderFrame'
 import { locate, slideSpans, storyDuration } from '../render/timeline'
@@ -71,7 +71,7 @@ export function Preview() {
 
   return (
     <section className="preview">
-      <div className="stage" style={{ aspectRatio: `${width} / ${height}` }}>
+      <div className="stage" style={{ aspectRatio: `${width} / ${height}`, '--ratio': width / height } as CSSProperties}>
         <canvas ref={canvasRef} width={width} height={height} />
       </div>
       <div className="controls">

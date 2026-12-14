@@ -7,11 +7,7 @@ import {
   useSensors,
   type DragEndEvent,
 } from '@dnd-kit/core'
-import {
-  horizontalListSortingStrategy,
-  SortableContext,
-  useSortable,
-} from '@dnd-kit/sortable'
+import { rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { Slide } from '../model/schema'
 import { slideModule } from '../slides/registry'
@@ -24,7 +20,8 @@ interface Props {
 }
 
 /**
- * The slides in story order. Drag to reorder (touch: press and hold first).
+ * The slides in story order: a column on wide screens, a scrolling row on phones
+ * (the rect strategy sorts either way). Drag to reorder (touch: press and hold first).
  * Keyboard users reorder with the move buttons, so Enter and Space keep selecting.
  */
 export function SlideStrip({ slides, selected, onSelect, onMove }: Props) {
@@ -44,7 +41,7 @@ export function SlideStrip({ slides, selected, onSelect, onMove }: Props) {
 
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-      <SortableContext items={slides.map((s) => s.id)} strategy={horizontalListSortingStrategy}>
+      <SortableContext items={slides.map((s) => s.id)} strategy={rectSortingStrategy}>
         <ol className="slide-strip" aria-label="Slides">
           {slides.map((s, i) => (
             <StripItem key={s.id} slide={s} index={i} active={i === selected} onSelect={() => onSelect(i)} />

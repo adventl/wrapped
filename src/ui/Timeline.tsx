@@ -1,45 +1,37 @@
 import { useShallow } from 'zustand/react/shallow'
-import { slideModule, slideTypes } from '../slides/registry'
+import { slideTypes } from '../slides/registry'
 import { useStory } from '../store'
-import { SlideForm } from './forms'
-import { SlideStrip } from './SlideStrip'
 import { MusicPanel } from './MusicPanel'
+import { SlideStrip } from './SlideStrip'
 import { StoryCards } from './StoryCards'
 
-export function Editor() {
+/** The first column: every slide in story order, the actions that change that order, and story-wide settings. */
+export function Timeline() {
   const s = useStory(
     useShallow((s) => ({
       slides: s.project.slides,
       selected: s.selected,
       select: s.select,
-      updateSlide: s.updateSlide,
       addSlide: s.addSlide,
       duplicateSlide: s.duplicateSlide,
       deleteSlide: s.deleteSlide,
       moveSlide: s.moveSlide,
     })),
   )
-  const slide = s.slides[s.selected]
   const n = s.selected + 1
 
   return (
-    <section className="editor">
-      <StoryCards />
-      <MusicPanel />
+    <section className="panel timeline" aria-labelledby="timeline-heading">
+      <h2 id="timeline-heading">Timeline</h2>
       <SlideStrip slides={s.slides} selected={s.selected} onSelect={s.select} onMove={s.moveSlide} />
       <div className="toolbar" role="toolbar" aria-label={`Slide ${n}`}>
-        {slide && (
-          <strong className="slide-title">
-            Slide {n} · {slideModule(slide).label}
-          </strong>
-        )}
         <button
           onClick={() => s.moveSlide(s.selected, s.selected - 1)}
           disabled={s.selected === 0}
           title={`Move slide ${n} one place earlier`}
           aria-label={`Move slide ${n} one place earlier`}
         >
-          ◀ Move
+          ▲ Move
         </button>
         <button
           onClick={() => s.moveSlide(s.selected, s.selected + 1)}
@@ -47,7 +39,7 @@ export function Editor() {
           title={`Move slide ${n} one place later`}
           aria-label={`Move slide ${n} one place later`}
         >
-          Move ▶
+          ▼ Move
         </button>
         <button onClick={() => s.duplicateSlide(s.selected)}>Duplicate</button>
         <button onClick={() => s.deleteSlide(s.selected)} disabled={s.slides.length <= 1}>
@@ -61,7 +53,9 @@ export function Editor() {
           </button>
         ))}
       </div>
-      {slide && <SlideForm key={slide.id} slide={slide} onChange={(patch) => s.updateSlide(s.selected, patch)} />}
+      <h3>Story</h3>
+      <StoryCards />
+      <MusicPanel />
     </section>
   )
 }
