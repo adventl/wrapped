@@ -33,15 +33,21 @@ export function Editor() {
             Slide {n} · {slideModule(slide).label}
           </strong>
         )}
-        <button onClick={() => s.moveSlide(s.selected, s.selected - 1)} disabled={s.selected === 0} aria-label={`Move slide ${n} earlier`}>
-          ◀
+        <button
+          onClick={() => s.moveSlide(s.selected, s.selected - 1)}
+          disabled={s.selected === 0}
+          title={`Move slide ${n} one place earlier`}
+          aria-label={`Move slide ${n} one place earlier`}
+        >
+          ◀ Move
         </button>
         <button
           onClick={() => s.moveSlide(s.selected, s.selected + 1)}
           disabled={s.selected === s.slides.length - 1}
-          aria-label={`Move slide ${n} later`}
+          title={`Move slide ${n} one place later`}
+          aria-label={`Move slide ${n} one place later`}
         >
-          ▶
+          Move ▶
         </button>
         <button onClick={() => s.duplicateSlide(s.selected)}>Duplicate</button>
         <button onClick={() => s.deleteSlide(s.selected)} disabled={s.slides.length <= 1}>

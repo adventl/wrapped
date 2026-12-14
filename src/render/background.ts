@@ -59,11 +59,14 @@ export function drawBackground(ctx: Ctx, rc: RenderContext, localT: number): voi
       ctx.fill()
     }
   } else if (deco.kind === 'rules' && deco.count > 0) {
-    // Thin full-width lines that ease in from the left.
+    // Thin lines from the left or right edge, kept in the margins above and below
+    // the safe area so they never run through text.
     const rand = mulberry32(2000 + rc.variant * 7919)
+    const { top, bottom } = rc.safe
     ctx.fillStyle = deco.color
     for (let i = 0; i < deco.count; i++) {
-      const y = (0.08 + rand() * 0.84) * H
+      const inTop = rand() < 0.5
+      const y = inTop ? top * (0.2 + rand() * 0.6) : H - bottom * (0.2 + rand() * 0.6)
       const len = W * (0.3 + rand() * 0.7) * Math.min(1, localT / 0.8 + 0.2)
       ctx.fillRect(rand() < 0.5 ? 0 : W - len, y, len, 2)
     }
