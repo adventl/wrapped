@@ -1,7 +1,7 @@
 import { formatValue } from '../model/format'
 import type { RankingItem, RankingSlide } from '../model/schema'
 import type { RenderContext } from '../render/context'
-import { easings, progress } from '../render/easing'
+import { countEase, easings, progress } from '../render/easing'
 import { drawImageBox, roundedRect } from '../render/image'
 import { font, wrapText } from '../render/text'
 import type { Ctx, SlideTypeModule } from './types'
@@ -123,7 +123,8 @@ function drawBars(st: ItemStyle, area: Area, t: number): void {
   s.items.forEach((item, rank) => {
     const at = revealAt(s, rank)
     const k = ease(progress(t, at, ITEM_FADE))
-    const grow = ease(progress(t, at, ITEM_FADE * 2.5))
+    // The value counts up and the bar grows with it.
+    const grow = countEase(progress(t, at, ITEM_FADE * 2.5))
     const isFirst = rank === 0
     ctx.globalAlpha = baseAlpha * k
 

@@ -1,6 +1,6 @@
 import type { MetricSlide } from '../model/schema'
 import { formatValue } from '../model/format'
-import { easings, progress } from '../render/easing'
+import { countEase, easings, progress } from '../render/easing'
 import { drawCover, drawImageBox } from '../render/image'
 import { font, wrapText } from '../render/text'
 import type { SlideTypeModule } from './types'
@@ -113,7 +113,7 @@ export const metricSlide: SlideTypeModule<MetricSlide> = {
     }
 
     // Value: counts up from 0.
-    const countK = ease(progress(t, VALUE_IN, motion.countUpSeconds))
+    const countK = countEase(progress(t, VALUE_IN, motion.countUpSeconds))
     ctx.globalAlpha = baseAlpha * progress(t, VALUE_IN, FADE)
     ctx.font = valueFont
     ctx.fillStyle = hasValue ? colors.text : colors.placeholder
