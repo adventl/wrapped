@@ -53,6 +53,27 @@ describe('story store', () => {
     expect(ids()).toHaveLength(2)
   })
 
+  it('keeps the same slide selected when undo moves it back', async () => {
+    const moved = ids()[1]
+    useStory.getState().select(1)
+    useStory.getState().moveSlide(1, 2)
+    expect(useStory.getState().selected).toBe(2)
+    undo()
+    expect(ids()[1]).toBe(moved)
+    expect(useStory.getState().selected).toBe(1)
+    redo()
+    expect(useStory.getState().selected).toBe(2)
+  })
+
+  it('selects a nearby slide when undo removes the selected one', () => {
+    useStory.getState().select(2)
+    useStory.getState().addSlide('metric') // added after slide 3, at index 3, and selected
+    expect(useStory.getState().selected).toBe(3)
+    undo()
+    expect(ids()).toHaveLength(3)
+    expect(useStory.getState().selected).toBe(2)
+  })
+
   it('shows the selected slide fully revealed, not the previous slide', () => {
     useStory.getState().select(2)
     const { project, t } = useStory.getState()

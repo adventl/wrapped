@@ -120,20 +120,25 @@ export function resetHistory(): void {
   useStory.temporal.getState().clear()
 }
 
-/** Undo or redo, then keep the selection on an existing slide. */
+/** Undo or redo, keeping the same slide selected wherever it ends up. */
 export function undo(): void {
-  lastChange = 0
-  useStory.temporal.getState().undo()
-  clampSelection()
+  keepSelection(() => useStory.temporal.getState().undo())
 }
 
 export function redo(): void {
-  lastChange = 0
-  useStory.temporal.getState().redo()
-  clampSelection()
+  keepSelection(() => useStory.temporal.getState().redo())
 }
 
-function clampSelection(): void {
-  const { project, selected, select } = useStory.getState()
-  if (selected >= project.slides.length) select(project.slides.length - 1)
+/**
+ * Runs an undo or redo, then reselects the slide that was selected before, by
+ * id. If that slide no longer exists, keeps the position, within the slides.
+ */
+function keepSelection(step: () => void): void {
+  lastChange = 0
+  const before = useStory.getState()
+  const id = before.project.slides[before.selected]?.id
+  step()
+  const { project, select } = useStory.getState()
+  const index = project.slides.findIndex((s) => s.id === id)
+  select(index >= 0 ? index : Math.min(before.selected, project.slides.length - 1))
 }
