@@ -1,6 +1,7 @@
 import type { MetricSlide } from '../model/schema'
 import { formatValue } from '../model/format'
-import { countEase, easings, progress } from '../render/easing'
+import { pausedTimeline } from '../render/anim'
+import { countEase, easings } from '../render/easing'
 import { drawCover, drawImageBox } from '../render/image'
 import { font, wrapText } from '../render/text'
 import type { SlideTypeModule } from './types'
@@ -44,17 +45,29 @@ export const metricSlide: SlideTypeModule<MetricSlide> = {
   draw(ctx, s, t, rc) {
     const { theme, safe, width: W, height: H } = rc
     const { type, colors, motion } = theme
-    const ease = easings[motion.easing]
     const maxW = W - safe.left - safe.right
     const x = safe.left
     // Multiply with any alpha the caller set (for example during a cross-fade).
     const baseAlpha = ctx.globalAlpha
     const img = s.image ? rc.images[s.image.assetId] : undefined
 
+    // Each value goes 0 → 1 as its element animates in.
+    const a = { bgFade: 0, bgZoom: 0, card: 0, label: 0, valueFade: 0, count: 0, name: 0, text: 0 }
+    pausedTimeline(easings[motion.easing])
+      .add(a, { bgFade: [0, 1], duration: 0.6, ease: 'linear' }, 0)
+      .add(a, { bgZoom: [0, 1], duration: BG_ZOOM_SECONDS, ease: 'linear' }, 0)
+      .add(a, { card: [0, 1], duration: 0.6 }, 0)
+      .add(a, { label: [0, 1], duration: FADE }, LABEL_IN)
+      .add(a, { valueFade: [0, 1], duration: FADE, ease: 'linear' }, VALUE_IN)
+      .add(a, { count: [0, 1], duration: motion.countUpSeconds, ease: countEase }, VALUE_IN)
+      .add(a, { name: [0, 1], duration: FADE }, VALUE_IN + 0.1)
+      .add(a, { text: [0, 1], duration: 0.5 }, VALUE_IN + motion.countUpSeconds)
+      .seek(t)
+
     // Background photo: fades in and slowly zooms, under the theme's overlay for contrast.
     if (s.image?.placement === 'background' && img) {
-      ctx.globalAlpha = baseAlpha * progress(t, 0, 0.6)
-      drawCover(ctx, img, 0, 0, W, H, 1 + BG_ZOOM * progress(t, 0, BG_ZOOM_SECONDS))
+      ctx.globalAlpha = baseAlpha * a.bgFade
+      drawCover(ctx, img, 0, 0, W, H, 1 + BG_ZOOM * a.bgZoom)
       ctx.fillStyle = colors.overlay
       ctx.fillRect(0, 0, W, H)
       ctx.globalAlpha = baseAlpha
@@ -95,34 +108,31 @@ export const metricSlide: SlideTypeModule<MetricSlide> = {
     ctx.textAlign = 'left'
 
     if (cardSize) {
-      const k = ease(progress(t, 0, 0.6))
-      ctx.globalAlpha = baseAlpha * k
-      drawImageBox(ctx, img, x, y + (1 - k) * 30, cardSize, cardSize, cardSize * 0.08, colors.placeholder)
+      ctx.globalAlpha = baseAlpha * a.card
+      drawImageBox(ctx, img, x, y + (1 - a.card) * 30, cardSize, cardSize, cardSize * 0.08, colors.placeholder)
       ctx.globalAlpha = baseAlpha
       y += cardH
     }
 
     // Label: fades and rises in.
     if (s.label) {
-      const k = ease(progress(t, LABEL_IN, FADE))
-      ctx.globalAlpha = baseAlpha * k
+      ctx.globalAlpha = baseAlpha * a.label
       ctx.font = labelFont
       ctx.fillStyle = colors.accent
-      ctx.fillText(labelText, x, y + (1 - k) * 30)
+      ctx.fillText(labelText, x, y + (1 - a.label) * 30)
       y += labelH
     }
 
     // Value: counts up from 0.
-    const countK = countEase(progress(t, VALUE_IN, motion.countUpSeconds))
-    ctx.globalAlpha = baseAlpha * progress(t, VALUE_IN, FADE)
+    ctx.globalAlpha = baseAlpha * a.valueFade
     ctx.font = valueFont
     ctx.fillStyle = hasValue ? colors.text : colors.placeholder
-    const shown = hasValue ? s.prefix + formatValue(s.value! * countK, s.format, s.value!) + s.suffix : PLACEHOLDER_VALUE
+    const shown = hasValue ? s.prefix + formatValue(s.value! * a.count, s.format, s.value!) + s.suffix : PLACEHOLDER_VALUE
     ctx.fillText(shown, x, y)
     y += valueH
 
     // Metric name: fades in with the value.
-    ctx.globalAlpha = baseAlpha * ease(progress(t, VALUE_IN + 0.1, FADE))
+    ctx.globalAlpha = baseAlpha * a.name
     ctx.font = nameFont
     ctx.fillStyle = s.metricName ? colors.text : colors.placeholder
     for (const line of nameLines) {
@@ -133,12 +143,11 @@ export const metricSlide: SlideTypeModule<MetricSlide> = {
     // Supporting text: slides in from the left once the count-up has finished.
     if (textLines.length) {
       y += gap
-      const k = ease(progress(t, VALUE_IN + motion.countUpSeconds, 0.5))
-      ctx.globalAlpha = baseAlpha * k
+      ctx.globalAlpha = baseAlpha * a.text
       ctx.font = textFont
       ctx.fillStyle = colors.muted
       for (const line of textLines) {
-        ctx.fillText(line, x - (1 - k) * 60, y)
+        ctx.fillText(line, x - (1 - a.text) * 60, y)
         y += textLineH
       }
     }

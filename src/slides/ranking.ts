@@ -1,7 +1,8 @@
 import { formatValue } from '../model/format'
 import type { RankingItem, RankingSlide } from '../model/schema'
 import type { RenderContext } from '../render/context'
-import { countEase, easings, progress } from '../render/easing'
+import { pausedTimeline } from '../render/anim'
+import { countEase, easings } from '../render/easing'
 import { drawImageBox, roundedRect } from '../render/image'
 import { font, wrapText } from '../render/text'
 import type { Ctx, SlideTypeModule } from './types'
@@ -44,6 +45,8 @@ interface ItemStyle {
   /** Colour of #1. */
   first: string
   baseAlpha: number
+  /** Per item, by rank: how far it has appeared (0 → 1), and how far its value and bar have grown. */
+  reveal: { k: number; grow: number }[]
 }
 
 function oneLine(ctx: Ctx, text: string, maxW: number): string {
@@ -59,10 +62,9 @@ function valueText(s: RankingSlide, item: RankingItem, k = 1): string {
   return item.value === null ? '—' : formatValue(item.value * k, s.format, item.value)
 }
 
-function drawList(st: ItemStyle, area: Area, t: number): void {
-  const { ctx, rc, s, first, baseAlpha } = st
+function drawList(st: ItemStyle, area: Area): void {
+  const { ctx, rc, s, first, baseAlpha, reveal } = st
   const { type, colors } = rc.theme
-  const ease = easings[rc.theme.motion.easing]
   const n = s.items.length
   const rowH = Math.min(area.h / n, type.scale.name * 1.6)
   const size = Math.min(type.scale.name * 0.8, rowH * 0.5)
@@ -73,7 +75,7 @@ function drawList(st: ItemStyle, area: Area, t: number): void {
 
   ctx.textBaseline = 'middle'
   s.items.forEach((item, rank) => {
-    const k = ease(progress(t, revealAt(s, rank), ITEM_FADE))
+    const { k } = reveal[rank]
     const cy = y + rowH / 2
     const dx = (1 - k) * 60
     const isFirst = rank === 0
@@ -104,10 +106,9 @@ function drawList(st: ItemStyle, area: Area, t: number): void {
   })
 }
 
-function drawBars(st: ItemStyle, area: Area, t: number): void {
-  const { ctx, rc, s, first, baseAlpha } = st
+function drawBars(st: ItemStyle, area: Area): void {
+  const { ctx, rc, s, first, baseAlpha, reveal } = st
   const { type, colors } = rc.theme
-  const ease = easings[rc.theme.motion.easing]
   const n = s.items.length
   const rowH = Math.min(area.h / n, type.scale.name * 2)
   const size = Math.min(type.scale.text, rowH * 0.3)
@@ -121,10 +122,8 @@ function drawBars(st: ItemStyle, area: Area, t: number): void {
 
   ctx.textBaseline = 'top'
   s.items.forEach((item, rank) => {
-    const at = revealAt(s, rank)
-    const k = ease(progress(t, at, ITEM_FADE))
     // The value counts up and the bar grows with it.
-    const grow = countEase(progress(t, at, ITEM_FADE * 2.5))
+    const { k, grow } = reveal[rank]
     const isFirst = rank === 0
     ctx.globalAlpha = baseAlpha * k
 
@@ -171,10 +170,9 @@ function gridColumns(n: number, area: Area, labelH: number, gap: number): { cols
   return best
 }
 
-function drawGrid(st: ItemStyle, area: Area, t: number): void {
-  const { ctx, rc, s, first, baseAlpha } = st
+function drawGrid(st: ItemStyle, area: Area): void {
+  const { ctx, rc, s, first, baseAlpha, reveal } = st
   const { type, colors } = rc.theme
-  const ease = easings[rc.theme.motion.easing]
   const n = s.items.length
   const gap = area.w * 0.04
   const labelSize = type.scale.text * 0.8
@@ -188,7 +186,7 @@ function drawGrid(st: ItemStyle, area: Area, t: number): void {
   const badge = Math.max(cell * 0.22, labelSize * 1.3)
 
   s.items.forEach((item, rank) => {
-    const k = ease(progress(t, revealAt(s, rank), ITEM_FADE))
+    const { k } = reveal[rank]
     const isFirst = rank === 0
     const x = x0 + (rank % cols) * (cell + gap)
     const y = y0 + Math.floor(rank / cols) * (cell + labelH + gap) + (1 - k) * 40
@@ -255,20 +253,29 @@ export const rankingSlide: SlideTypeModule<RankingSlide> = {
   draw(ctx, s, t, rc) {
     const { theme, safe, width: W, height: H } = rc
     const { type, colors } = theme
-    const ease = easings[theme.motion.easing]
     const baseAlpha = ctx.globalAlpha
     const maxW = W - safe.left - safe.right
+
+    // The title, then each item in reveal order; every value goes 0 → 1.
+    const title = { k: 0 }
+    const reveal = s.items.map(() => ({ k: 0, grow: 0 }))
+    const tl = pausedTimeline(easings[theme.motion.easing]).add(title, { k: [0, 1], duration: 0.4 }, TITLE_IN)
+    reveal.forEach((item, rank) => {
+      const at = revealAt(s, rank)
+      tl.add(item, { k: [0, 1], duration: ITEM_FADE }, at)
+      tl.add(item, { grow: [0, 1], duration: ITEM_FADE * 2.5, ease: countEase }, at)
+    })
+    tl.seek(t)
 
     // Title at the top of the safe area.
     const titleSize = type.scale.name
     ctx.font = font(type.bodyStrongWeight, titleSize, type.bodyFamily)
     const titleLines = wrapText(ctx, s.title || PLACEHOLDER_TITLE, maxW, 2)
-    const k = ease(progress(t, TITLE_IN, 0.4))
-    ctx.globalAlpha = baseAlpha * k
+    ctx.globalAlpha = baseAlpha * title.k
     ctx.fillStyle = s.title ? colors.text : colors.placeholder
     ctx.textBaseline = 'top'
     ctx.textAlign = 'left'
-    let y = safe.top + (1 - k) * 30
+    let y = safe.top + (1 - title.k) * 30
     for (const line of titleLines) {
       ctx.fillText(line, safe.left, y)
       y += titleSize * 1.15
@@ -276,10 +283,10 @@ export const rankingSlide: SlideTypeModule<RankingSlide> = {
 
     const top = safe.top + titleLines.length * titleSize * 1.15 + titleSize * 0.6
     const area = { x: safe.left, y: top, w: maxW, h: H - safe.bottom - top }
-    const style: ItemStyle = { ctx, rc, s, first: theme.overrides.ranking?.firstAccent ?? colors.accent, baseAlpha }
-    if (s.layout === 'bars') drawBars(style, area, t)
-    else if (s.layout === 'grid') drawGrid(style, area, t)
-    else drawList(style, area, t)
+    const style: ItemStyle = { ctx, rc, s, first: theme.overrides.ranking?.firstAccent ?? colors.accent, baseAlpha, reveal }
+    if (s.layout === 'bars') drawBars(style, area)
+    else if (s.layout === 'grid') drawGrid(style, area)
+    else drawList(style, area)
     ctx.globalAlpha = baseAlpha
   },
 }

@@ -19,6 +19,7 @@
     "@mantine/core": "^9.9.1",
     "@mantine/hooks": "^9.9.1",
     "@tabler/icons-react": "^3.58.0",
+    "animejs": "^5.0.1",
     "fflate": "^0.8.4",
     "gifenc": "^1.0.3",
     "idb-keyval": "^6.3.0",

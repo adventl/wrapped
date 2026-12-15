@@ -1,7 +1,8 @@
 import type { Intro, Outro } from '../model/schema'
 import type { Ctx } from '../slides/types'
 import type { RenderContext } from './context'
-import { easings, progress } from './easing'
+import { pausedTimeline } from './anim'
+import { easings } from './easing'
 import { font, wrapText } from './text'
 
 interface Line {
@@ -19,7 +20,11 @@ interface Line {
 /** Centres a block of lines in the safe area; each fades and rises in at its own time. */
 function drawCentred(ctx: Ctx, lines: Line[], t: number, rc: RenderContext): void {
   const { safe, width: W, height: H, theme } = rc
-  const ease = easings[theme.motion.easing]
+  // How far each line has faded and risen in, 0 → 1.
+  const shown = lines.map(() => ({ k: 0 }))
+  const tl = pausedTimeline(easings[theme.motion.easing])
+  shown.forEach((v, i) => tl.add(v, { k: [0, 1], duration: 0.5 }, lines[i].at))
+  tl.seek(t)
   const baseAlpha = ctx.globalAlpha
   const blockH = lines.reduce((h, l) => h + l.gapBefore + l.height, 0)
   let y = safe.top + (H - safe.top - safe.bottom - blockH) / 2
@@ -27,15 +32,15 @@ function drawCentred(ctx: Ctx, lines: Line[], t: number, rc: RenderContext): voi
 
   ctx.textBaseline = 'top'
   ctx.textAlign = 'center'
-  for (const line of lines) {
+  lines.forEach((line, i) => {
     y += line.gapBefore
-    const k = ease(progress(t, line.at, 0.5))
+    const { k } = shown[i]
     ctx.globalAlpha = baseAlpha * k
     ctx.font = line.font
     ctx.fillStyle = line.color
     ctx.fillText(line.text, x, y + (1 - k) * 30)
     y += line.height
-  }
+  })
   ctx.globalAlpha = baseAlpha
   ctx.textAlign = 'left'
 }
