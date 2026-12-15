@@ -26,7 +26,8 @@
     "easing": "easeOutCubic",
     "countUpSeconds": 1.6,
     "transition": "slideUp",
-    "transitionSeconds": 0.45
+    "transitionSeconds": 0.45,
+    "entrance": "rise"
   },
   "decoration": { "kind": "rules", "count": 3, "color": "rgba(244,244,246,0.14)" }
 }

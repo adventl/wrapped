@@ -21,6 +21,8 @@ export const Theme = z.object({
       .min(1),
     /** Slowly rotates linear gradients (and drifts radial ones) over a slide, in degrees per second. 0 = static. */
     backgroundDrift: z.number().default(0),
+    /** How much gradients squeeze and stretch as they slowly breathe, 0 to 1. 0 = still. */
+    backgroundPulse: z.number().min(0).max(1).default(0),
     text: Color,
     muted: Color,
     accent: Color,
@@ -49,6 +51,8 @@ export const Theme = z.object({
     /** How each slide enters over the previous one. */
     transition: z.enum(['none', 'fade', 'slideUp', 'zoom']),
     transitionSeconds: z.number().min(0),
+    /** How text and items enter: rise (fade up), slide (in from the left, with a settle) or pop (grow with a bounce). */
+    entrance: z.enum(['rise', 'slide', 'pop']).default('rise'),
   }),
   /** Per-slide-type tweaks. */
   overrides: z
