@@ -1,4 +1,4 @@
-import { Card, Text, Title } from '@mantine/core'
+import { Card, ScrollArea, Stack, Text, Title } from '@mantine/core'
 import { useShallow } from 'zustand/react/shallow'
 import { slideModule } from '../slides/registry'
 import { useStory } from '../store'
@@ -20,20 +20,24 @@ export function Configuration() {
 
   return (
     <Card component="section" withBorder radius="md" className="panel configuration" aria-labelledby="configuration-heading">
-      <PanelTitle id="configuration-heading">Configuration</PanelTitle>
-      {slide && (
-        <>
-          <Text fw={700}>
-            Slide {s.selected + 1} · {slideModule(slide).label}
-          </Text>
-          <SlideForm key={slide.id} slide={slide} onChange={(patch) => s.updateSlide(slide.id, patch)} />
-        </>
-      )}
-      <Title order={3} fz="sm" c="dimmed">
-        Story
-      </Title>
-      <StoryCards />
-      <MusicPanel />
+      <ScrollArea className="panel-scroll" offsetScrollbars="present">
+        <Stack>
+          <PanelTitle id="configuration-heading">Configuration</PanelTitle>
+          {slide && (
+            <>
+              <Text fw={700}>
+                Slide {s.selected + 1} · {slideModule(slide).label}
+              </Text>
+              <SlideForm key={slide.id} slide={slide} onChange={(patch) => s.updateSlide(slide.id, patch)} />
+            </>
+          )}
+          <Title order={3} fz="sm" c="dimmed">
+            Story
+          </Title>
+          <StoryCards />
+          <MusicPanel />
+        </Stack>
+      </ScrollArea>
     </Card>
   )
 }

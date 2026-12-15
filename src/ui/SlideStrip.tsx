@@ -7,9 +7,11 @@ import {
   useSensors,
   type DragEndEvent,
 } from '@dnd-kit/core'
+import { restrictToHorizontalAxis, restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Button, Text } from '@mantine/core'
+import { Button, ScrollArea, Text } from '@mantine/core'
+import { useMediaQuery } from '@mantine/hooks'
 import type { KeyboardEvent } from 'react'
 import type { Slide } from '../model/schema'
 import { slideModule } from '../slides/registry'
@@ -24,12 +26,16 @@ interface Props {
 
 const REORDER_HINT = 'Drag, or press Alt+arrow keys, to reorder'
 
+/** Matches the width in index.css above which the slides form a column rather than a row. */
+const COLUMN_QUERY = '(min-width: 1101px)'
+
 /**
  * The slides in story order: a column on wide screens, a scrolling row on phones
  * (the rect strategy sorts either way). Drag to reorder (touch: press and hold first).
  * Keyboard users reorder with Alt+arrow keys, so Enter and Space keep selecting.
  */
 export function SlideStrip({ slides, selected, onSelect, onMove }: Props) {
+  const column = useMediaQuery(COLUMN_QUERY)
   const sensors = useSensors(
     // A short move starts a drag, so a plain click still selects.
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -49,22 +55,26 @@ export function SlideStrip({ slides, selected, onSelect, onMove }: Props) {
       sensors={sensors}
       collisionDetection={closestCenter}
       onDragEnd={onDragEnd}
+      // Slides move only along the strip, never sideways out of it.
+      modifiers={[column ? restrictToVerticalAxis : restrictToHorizontalAxis]}
       // dnd-kit's default tells screen readers to press Space, which here selects instead.
       accessibility={{ screenReaderInstructions: { draggable: REORDER_HINT } }}
     >
       <SortableContext items={slides.map((s) => s.id)} strategy={rectSortingStrategy}>
-        <ol className="slide-strip" aria-label="Slides">
-          {slides.map((s, i) => (
-            <StripItem
-              key={s.id}
-              slide={s}
-              index={i}
-              active={i === selected}
-              onSelect={() => onSelect(i)}
-              onMove={(to) => onMove(i, to)}
-            />
-          ))}
-        </ol>
+        <ScrollArea className="slide-scroll" scrollbars={column ? 'y' : 'x'} offsetScrollbars="present">
+          <ol className="slide-strip" aria-label="Slides">
+            {slides.map((s, i) => (
+              <StripItem
+                key={s.id}
+                slide={s}
+                index={i}
+                active={i === selected}
+                onSelect={() => onSelect(i)}
+                onMove={(to) => onMove(i, to)}
+              />
+            ))}
+          </ol>
+        </ScrollArea>
       </SortableContext>
     </DndContext>
   )

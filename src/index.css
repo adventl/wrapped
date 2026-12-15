@@ -4,7 +4,7 @@
 
 /* Three columns: Timeline, Card Preview, Configuration. */
 .workspace {
-  display: grid; gap: 24px; padding: 20px; align-items: start;
+  display: grid; gap: 8px; padding: 20px; align-items: start;
   grid-template-columns: minmax(220px, 280px) minmax(0, 1fr) minmax(320px, 420px);
   grid-template-areas: 'timeline preview configuration';
 }
@@ -17,7 +17,7 @@
 .stage { --stage-max-height: min(70vh, 900px); width: min(100%, calc(var(--stage-max-height) * var(--ratio))); }
 .stage canvas { width: 100%; height: 100%; display: block; border-radius: 12px; background: #000; }
 
-/* Slide previews: one vertical column in the timeline, a scrolling row on phones. */
+/* Slide previews: one vertical column in the timeline, a row on narrower screens. Mantine's ScrollArea scrolls them. */
 .slide-strip { display: flex; flex-direction: column; gap: 10px; list-style: none; margin: 0; padding: 2px; }
 .slide-strip button { touch-action: manipulation; }
 .thumb-canvas { width: 100%; max-width: 120px; height: auto; display: block; border-radius: 6px; background: #000; }
@@ -31,23 +31,22 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
     grid-template-areas: 'preview timeline' 'preview configuration';
   }
-  .slide-strip { flex-direction: row; overflow-x: auto; padding-bottom: 6px; }
+  .slide-strip { flex-direction: row; }
   .slide-strip li { flex: none; width: 104px; }
 }
 
 /*
  * Wider than a phone: the editor fills the screen below the top bar, and each card
- * scrolls on its own. The slide list scrolls inside the timeline, so the minibar stays put.
+ * scrolls on its own, in a Mantine ScrollArea. The slide list scrolls inside the timeline, so the minibar stays put.
  */
 @media (min-width: 801px) {
   .app { height: 100dvh; display: flex; flex-direction: column; }
   .workspace { flex: 1; min-height: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
-  .panel { overflow-y: auto; }
-  .timeline .slide-strip { flex: 1; min-height: 0; overflow-y: auto; }
+  .panel-scroll, .timeline .slide-scroll { flex: 1; min-height: 0; }
 }
 @media (min-width: 801px) and (max-width: 1100px) {
   .workspace { grid-template-rows: auto minmax(0, 1fr); }
-  .timeline .slide-strip { flex: none; }
+  .timeline .slide-scroll { flex: none; }
 }
 
 /* Phone: one column, preview first. */

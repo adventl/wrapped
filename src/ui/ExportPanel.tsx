@@ -1,4 +1,4 @@
-import { Alert, Button, Checkbox, Group, Modal, Progress, Select, Stack, Text, Title } from '@mantine/core'
+import { Alert, Button, Checkbox, Group, Modal, Popover, Progress, Select, Stack, Text } from '@mantine/core'
 import { useEffect, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useAssets } from '../assets/assets'
@@ -94,71 +94,79 @@ export function ExportPanel() {
 
   const mp4Off = busy || mp4 !== 'yes'
 
+  // An export button in the top bar, with the options in a popover. The popover stays open
+  // while an export runs, so its result (Share, or an error) shows there when it finishes.
   return (
-    <Stack component="section" aria-label="Export" align="center" gap="sm">
-      <Title order={2} fz="md">
-        Export
-      </Title>
-      <Group justify="center" gap="xs">
-        <Button variant="default" disabled={mp4Off} onClick={exportStory}>
-          Story (MP4)
-        </Button>
-        <Button variant="default" disabled={mp4Off} onClick={exportSlide}>
-          Slide {n} (MP4)
-        </Button>
-        <Button variant="default" disabled={mp4Off} onClick={exportAllSlides}>
-          Each slide (ZIP of MP4s)
-        </Button>
-      </Group>
-      {project.music && (
-        <Checkbox
-          label="Music in single-slide videos"
-          checked={slideMusic}
-          onChange={(e) => setSlideMusic(e.currentTarget.checked)}
-        />
-      )}
-      <Group justify="center" align="flex-end" gap="xs">
-        <Button variant="default" disabled={busy} onClick={exportGif}>
-          Slide {n} (GIF)
-        </Button>
-        <Select
-          label="GIF width"
-          allowDeselect={false}
-          value={gifWidth}
-          onChange={(w) => w && setGifWidth(w)}
-          data={GIF_WIDTHS.map((w) => ({ value: w, label: `${w} px${w === GIF_WIDTHS[0] ? ' (smaller file)' : ''}` }))}
-        />
-      </Group>
-      <Group justify="center" gap="xs">
-        <Button variant="default" disabled={busy} onClick={() => exportFrame(span.end - FRAME, `slide-${n}-${sizeTag}.png`)}>
-          Slide {n} (PNG, final frame)
-        </Button>
-        <Button
-          variant="default"
-          disabled={busy}
-          onClick={() => {
-            const t = useStory.getState().t
-            exportFrame(t, `frame-${t.toFixed(2)}s-${sizeTag}.png`)
-          }}
-        >
-          Current frame (PNG)
-        </Button>
-      </Group>
-      {mp4 === 'no' && (
-        <Alert color="yellow" role="status">
-          This browser can't encode MP4 video (H.264 through WebCodecs). Try a recent Chrome, Edge, Firefox or Safari
-          26+. GIF and PNG export still work.
-        </Alert>
-      )}
-      {project.music && aac === 'no' && mp4 === 'yes' && (
-        <Alert color="yellow" role="status">
-          This browser can't encode AAC audio, so MP4s will be exported without music.
-        </Alert>
-      )}
-      {error && <Alert color="red">Export failed: {error}</Alert>}
-      {result && !busy && <ShareButton result={result} />}
-      {job && <ProgressOverlay job={job} onCancel={cancel} />}
-    </Stack>
+    <Popover position="bottom-end" width="min(380px, calc(100vw - 16px))" closeOnClickOutside={!busy} closeOnEscape={!busy}>
+      <Popover.Target>
+        <Button variant="default">Export</Button>
+      </Popover.Target>
+      <Popover.Dropdown>
+        <Stack component="section" aria-label="Export" align="center" gap="sm">
+          <Group justify="center" gap="xs">
+            <Button variant="default" disabled={mp4Off} onClick={exportStory}>
+              Story (MP4)
+            </Button>
+            <Button variant="default" disabled={mp4Off} onClick={exportSlide}>
+              Slide {n} (MP4)
+            </Button>
+            <Button variant="default" disabled={mp4Off} onClick={exportAllSlides}>
+              Each slide (ZIP of MP4s)
+            </Button>
+          </Group>
+          {project.music && (
+            <Checkbox
+              label="Music in single-slide videos"
+              checked={slideMusic}
+              onChange={(e) => setSlideMusic(e.currentTarget.checked)}
+            />
+          )}
+          <Group justify="center" align="flex-end" gap="xs">
+            <Button variant="default" disabled={busy} onClick={exportGif}>
+              Slide {n} (GIF)
+            </Button>
+            <Select
+              label="GIF width"
+              // Inside the popover, so picking a width doesn't count as a click outside it.
+              comboboxProps={{ withinPortal: false }}
+              allowDeselect={false}
+              value={gifWidth}
+              onChange={(w) => w && setGifWidth(w)}
+              data={GIF_WIDTHS.map((w) => ({ value: w, label: `${w} px${w === GIF_WIDTHS[0] ? ' (smaller file)' : ''}` }))}
+            />
+          </Group>
+          <Group justify="center" gap="xs">
+            <Button variant="default" disabled={busy} onClick={() => exportFrame(span.end - FRAME, `slide-${n}-${sizeTag}.png`)}>
+              Slide {n} (PNG, final frame)
+            </Button>
+            <Button
+              variant="default"
+              disabled={busy}
+              onClick={() => {
+                const t = useStory.getState().t
+                exportFrame(t, `frame-${t.toFixed(2)}s-${sizeTag}.png`)
+              }}
+            >
+              Current frame (PNG)
+            </Button>
+          </Group>
+          {mp4 === 'no' && (
+            <Alert color="yellow" role="status">
+              This browser can't encode MP4 video (H.264 through WebCodecs). Try a recent Chrome, Edge, Firefox or Safari
+              26+. GIF and PNG export still work.
+            </Alert>
+          )}
+          {project.music && aac === 'no' && mp4 === 'yes' && (
+            <Alert color="yellow" role="status">
+              This browser can't encode AAC audio, so MP4s will be exported without music.
+            </Alert>
+          )}
+          {error && <Alert color="red">Export failed: {error}</Alert>}
+          {result && !busy && <ShareButton result={result} />}
+          {job && <ProgressOverlay job={job} onCancel={cancel} />}
+        </Stack>
+      </Popover.Dropdown>
+    </Popover>
   )
 }
 
