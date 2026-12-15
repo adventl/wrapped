@@ -1,4 +1,4 @@
-import { Card } from '@mantine/core'
+import { Card, ScrollArea, Stack } from '@mantine/core'
 import { Configuration } from './ui/Configuration'
 import { ExportPanel } from './ui/ExportPanel'
 import { PanelTitle } from './ui/PanelTitle'
@@ -13,9 +13,13 @@ export default function App() {
       <main className="workspace">
         <Timeline />
         <Card component="section" withBorder radius="md" className="panel card-preview" aria-labelledby="card-preview-heading">
-          <PanelTitle id="card-preview-heading">Card Preview</PanelTitle>
-          <Preview />
-          <ExportPanel />
+          <ScrollArea className="panel-scroll" offsetScrollbars="present">
+            <Stack>
+              <PanelTitle id="card-preview-heading">Card Preview</PanelTitle>
+              <Preview />
+              <ExportPanel />
+            </Stack>
+          </ScrollArea>
         </Card>
         <Configuration />
       </main>

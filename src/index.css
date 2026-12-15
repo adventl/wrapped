@@ -4,7 +4,7 @@
 
 /* Three columns: Timeline, Card Preview, Configuration. */
 .workspace {
-  display: grid; gap: 16px; padding: 20px; align-items: start;
+  display: grid; gap: 8px; padding: 20px; align-items: start;
   grid-template-columns: minmax(220px, 280px) minmax(0, 1fr) minmax(320px, 420px);
   grid-template-areas: 'timeline preview configuration';
 }
@@ -37,13 +37,12 @@
 
 /*
  * Wider than a phone: the editor fills the screen below the top bar, and each card
- * scrolls on its own. The slide list scrolls inside the timeline, so the minibar stays put.
+ * scrolls on its own, in a Mantine ScrollArea. The slide list scrolls inside the timeline, so the minibar stays put.
  */
 @media (min-width: 801px) {
   .app { height: 100dvh; display: flex; flex-direction: column; }
   .workspace { flex: 1; min-height: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
-  .panel { overflow-y: auto; }
-  .timeline .slide-scroll { flex: 1; min-height: 0; }
+  .panel-scroll, .timeline .slide-scroll { flex: 1; min-height: 0; }
 }
 @media (min-width: 801px) and (max-width: 1100px) {
   .workspace { grid-template-rows: auto minmax(0, 1fr); }

@@ -61,7 +61,7 @@ export function SlideStrip({ slides, selected, onSelect, onMove }: Props) {
       accessibility={{ screenReaderInstructions: { draggable: REORDER_HINT } }}
     >
       <SortableContext items={slides.map((s) => s.id)} strategy={rectSortingStrategy}>
-        <ScrollArea className="slide-scroll" scrollbars={column ? 'y' : 'x'} offsetScrollbars>
+        <ScrollArea className="slide-scroll" scrollbars={column ? 'y' : 'x'} offsetScrollbars="present">
           <ol className="slide-strip" aria-label="Slides">
             {slides.map((s, i) => (
               <StripItem
