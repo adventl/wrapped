@@ -28,3 +28,8 @@ export function wrapText(ctx: Ctx, text: string, maxWidth: number, maxLines = In
 export function font(weight: number, size: number, family: string): string {
   return `${weight} ${Math.round(size)}px "${family}", system-ui, sans-serif`
 }
+
+/** The width of the widest line, in the current font. */
+export function linesWidth(ctx: Ctx, lines: string[]): number {
+  return Math.max(0, ...lines.map((line) => ctx.measureText(line).width))
+}

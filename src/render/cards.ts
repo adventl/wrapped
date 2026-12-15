@@ -1,11 +1,13 @@
 import type { Intro, Outro } from '../model/schema'
 import type { Ctx } from '../slides/types'
-import type { RenderContext } from './context'
+import { drawPlaced, type RenderContext } from './context'
 import { drawEntering, entranceTween, pausedTimeline } from './anim'
 import { easings } from './easing'
 import { font, wrapText } from './text'
 
 interface Line {
+  /** The paragraph's key; its lines are dragged together. */
+  key: string
   text: string
   font: string
   color: string
@@ -36,13 +38,17 @@ function drawCentred(ctx: Ctx, lines: Line[], t: number, rc: RenderContext): voi
     y += line.gapBefore
     ctx.font = line.font
     ctx.fillStyle = line.color
-    drawEntering(ctx, enter, shown[i].k, x, y + line.height / 2, () => ctx.fillText(line.text, x, y))
+    const w = ctx.measureText(line.text).width
+    drawPlaced(ctx, rc, line.key, { x: x - w / 2, y, w, h: line.height }, () =>
+      drawEntering(ctx, enter, shown[i].k, x, y + line.height / 2, () => ctx.fillText(line.text, x, y)),
+    )
     y += line.height
   })
   ctx.textAlign = 'left'
 }
 
 interface Para {
+  key: string
   text: string
   font: string
   size: number
@@ -61,6 +67,7 @@ function layout(ctx: Ctx, paras: Para[], maxW: number): Line[] {
     .flatMap((p) => {
       ctx.font = p.font
       return wrapText(ctx, p.text, maxW, p.maxLines).map((text, i) => ({
+        key: p.key,
         text,
         font: p.font,
         color: p.color,
@@ -79,10 +86,10 @@ export function drawIntro(ctx: Ctx, intro: Intro, t: number, rc: RenderContext):
   const lines = layout(
     ctx,
     [
-      { text: intro.year, font: font(type.displayWeight, yearSize, type.displayFamily), size: yearSize, color: colors.accent, at: 0.1, maxLines: 1, lineHeight: 1.05, gap: 0 },
-      { text: intro.title, font: font(type.bodyStrongWeight, titleSize, type.bodyFamily), size: titleSize, color: colors.text, at: 0.35, maxLines: 3, lineHeight: 1.15, gap: 0.2 },
-      { text: intro.subtitle, font: font(type.bodyWeight, type.scale.text, type.bodyFamily), size: type.scale.text, color: colors.muted, at: 0.6, maxLines: 2, lineHeight: 1.4, gap: 0.6 },
-      { text: intro.handle, font: font(type.bodyStrongWeight, type.scale.label, type.bodyFamily), size: type.scale.label, color: colors.accent, at: 0.85, maxLines: 1, lineHeight: 1.4, gap: 2 },
+      { key: 'year', text: intro.year, font: font(type.displayWeight, yearSize, type.displayFamily), size: yearSize, color: colors.accent, at: 0.1, maxLines: 1, lineHeight: 1.05, gap: 0 },
+      { key: 'title', text: intro.title, font: font(type.bodyStrongWeight, titleSize, type.bodyFamily), size: titleSize, color: colors.text, at: 0.35, maxLines: 3, lineHeight: 1.15, gap: 0.2 },
+      { key: 'subtitle', text: intro.subtitle, font: font(type.bodyWeight, type.scale.text, type.bodyFamily), size: type.scale.text, color: colors.muted, at: 0.6, maxLines: 2, lineHeight: 1.4, gap: 0.6 },
+      { key: 'handle', text: intro.handle, font: font(type.bodyStrongWeight, type.scale.label, type.bodyFamily), size: type.scale.label, color: colors.accent, at: 0.85, maxLines: 1, lineHeight: 1.4, gap: 2 },
     ],
     maxW,
   )
@@ -96,8 +103,8 @@ export function drawOutro(ctx: Ctx, outro: Outro, t: number, rc: RenderContext):
   const lines = layout(
     ctx,
     [
-      { text: outro.line, font: font(type.bodyStrongWeight, lineSize, type.bodyFamily), size: lineSize, color: colors.text, at: 0.1, maxLines: 4, lineHeight: 1.15, gap: 0 },
-      { text: outro.handle, font: font(type.bodyStrongWeight, type.scale.label, type.bodyFamily), size: type.scale.label, color: colors.accent, at: 0.5, maxLines: 1, lineHeight: 1.4, gap: 1.5 },
+      { key: 'line', text: outro.line, font: font(type.bodyStrongWeight, lineSize, type.bodyFamily), size: lineSize, color: colors.text, at: 0.1, maxLines: 4, lineHeight: 1.15, gap: 0 },
+      { key: 'handle', text: outro.handle, font: font(type.bodyStrongWeight, type.scale.label, type.bodyFamily), size: type.scale.label, color: colors.accent, at: 0.5, maxLines: 1, lineHeight: 1.4, gap: 1.5 },
     ],
     maxW,
   )
