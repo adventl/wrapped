@@ -2,8 +2,9 @@ import type { MetricSlide } from '../model/schema'
 import { formatValue } from '../model/format'
 import { drawEntering, entranceTween, pausedTimeline } from '../render/anim'
 import { countEase, easings } from '../render/easing'
+import { drawPlaced } from '../render/context'
 import { drawCover, drawImageBox } from '../render/image'
-import { font, wrapText } from '../render/text'
+import { font, linesWidth, wrapText } from '../render/text'
 import type { SlideTypeModule } from './types'
 
 const PLACEHOLDER_VALUE = '—'
@@ -16,6 +17,8 @@ const FADE = 0.4
 /** The background photo zooms in by this much over BG_ZOOM_SECONDS. */
 const BG_ZOOM = 0.08
 const BG_ZOOM_SECONDS = 5
+
+// Draggable elements: card (photo), label, value, name, text.
 
 export const metricSlide: SlideTypeModule<MetricSlide> = {
   type: 'metric',
@@ -33,6 +36,7 @@ export const metricSlide: SlideTypeModule<MetricSlide> = {
     suffix: '',
     label: '',
     image: null,
+    offsets: {},
   }),
 
   assets: (s) => (s.image ? [s.image.assetId] : []),
@@ -114,8 +118,10 @@ export const metricSlide: SlideTypeModule<MetricSlide> = {
     ctx.textAlign = 'left'
 
     if (cardSize) {
-      drawEntering(ctx, enter, card.k, x + cardSize / 2, y + cardSize / 2, () =>
-        drawImageBox(ctx, img, x, y, cardSize, cardSize, cardSize * 0.08, colors.placeholder),
+      drawPlaced(ctx, rc, 'card', { x, y, w: cardSize, h: cardSize }, () =>
+        drawEntering(ctx, enter, card.k, x + cardSize / 2, y + cardSize / 2, () =>
+          drawImageBox(ctx, img, x, y, cardSize, cardSize, cardSize * 0.08, colors.placeholder),
+        ),
       )
       y += cardH
     }
@@ -123,7 +129,9 @@ export const metricSlide: SlideTypeModule<MetricSlide> = {
     if (s.label) {
       ctx.font = labelFont
       ctx.fillStyle = colors.accent
-      drawEntering(ctx, enter, label.k, x, y + labelH / 2, () => ctx.fillText(labelText, x, y))
+      drawPlaced(ctx, rc, 'label', { x, y, w: ctx.measureText(labelText).width, h: labelH }, () =>
+        drawEntering(ctx, enter, label.k, x, y + labelH / 2, () => ctx.fillText(labelText, x, y)),
+      )
       y += labelH
     }
 
@@ -131,15 +139,20 @@ export const metricSlide: SlideTypeModule<MetricSlide> = {
     ctx.font = valueFont
     ctx.fillStyle = hasValue ? colors.text : colors.placeholder
     const shown = hasValue ? s.prefix + formatValue(s.value! * a.count, s.format, s.value!) + s.suffix : PLACEHOLDER_VALUE
-    drawEntering(ctx, enter, value.k, x, y + valueH / 2, () => ctx.fillText(shown, x, y))
+    drawPlaced(ctx, rc, 'value', { x, y, w: Math.min(finalWidth, maxW), h: valueH }, () =>
+      drawEntering(ctx, enter, value.k, x, y + valueH / 2, () => ctx.fillText(shown, x, y)),
+    )
     y += valueH
 
     // Metric name: enters just after the value.
     ctx.font = nameFont
     ctx.fillStyle = s.metricName ? colors.text : colors.placeholder
-    drawEntering(ctx, enter, name.k, x, y + (nameLines.length * nameLineH) / 2, () => {
-      nameLines.forEach((line, i) => ctx.fillText(line, x, y + i * nameLineH))
-    })
+    const nameBox = { x, y, w: linesWidth(ctx, nameLines), h: nameLines.length * nameLineH }
+    drawPlaced(ctx, rc, 'name', nameBox, () =>
+      drawEntering(ctx, enter, name.k, x, y + nameBox.h / 2, () => {
+        nameLines.forEach((line, i) => ctx.fillText(line, x, y + i * nameLineH))
+      }),
+    )
     y += nameLines.length * nameLineH
 
     // Supporting text: enters once the count-up has finished.
@@ -147,9 +160,12 @@ export const metricSlide: SlideTypeModule<MetricSlide> = {
       y += gap
       ctx.font = textFont
       ctx.fillStyle = colors.muted
-      drawEntering(ctx, enter, text.k, x, y + (textLines.length * textLineH) / 2, () => {
-        textLines.forEach((line, i) => ctx.fillText(line, x, y + i * textLineH))
-      })
+      const textBox = { x, y, w: linesWidth(ctx, textLines), h: textLines.length * textLineH }
+      drawPlaced(ctx, rc, 'text', textBox, () =>
+        drawEntering(ctx, enter, text.k, x, y + textBox.h / 2, () => {
+          textLines.forEach((line, i) => ctx.fillText(line, x, y + i * textLineH))
+        }),
+      )
     }
     ctx.globalAlpha = baseAlpha
   },

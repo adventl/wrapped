@@ -7,8 +7,8 @@ export function newId(): string {
   return crypto.randomUUID()
 }
 
-const NO_INTRO: Intro = { enabled: false, title: '', subtitle: '', handle: '', year: '' }
-const NO_OUTRO: Outro = { enabled: false, line: '', handle: '' }
+const NO_INTRO: Intro = { enabled: false, title: '', subtitle: '', handle: '', year: '', offsets: {} }
+const NO_OUTRO: Outro = { enabled: false, line: '', handle: '', offsets: {} }
 
 /** An empty story: one blank Metric slide. */
 export function blankProject(): Project {
@@ -39,7 +39,7 @@ function ranking(id: string, fields: Partial<RankingSlide>, items: [string, numb
 export function sampleProject(): Project {
   return {
     ...blankProject(),
-    intro: { enabled: true, title: 'My year in review', subtitle: 'The highlights, in numbers', handle: '@yourhandle', year: '2026' },
+    intro: { enabled: true, title: 'My year in review', subtitle: 'The highlights, in numbers', handle: '@yourhandle', year: '2026', offsets: {} },
     slides: [
       metric('slide-1', {
         value: 1_240_000,
@@ -64,6 +64,6 @@ export function sampleProject(): Project {
         ['#friends', 121],
       ]),
     ],
-    outro: { enabled: true, line: 'Thanks for a great year', handle: '@yourhandle' },
+    outro: { enabled: true, line: 'Thanks for a great year', handle: '@yourhandle', offsets: {} },
   }
 }

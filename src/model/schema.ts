@@ -8,6 +8,15 @@ export const SIZES = {
 
 export type SizeId = keyof typeof SIZES
 
+/**
+ * How far the user dragged each element of a card from its default place, by
+ * element key (see the draw code for the keys). x is a fraction of the safe
+ * area's width and y of its height, so a position carries over to the other sizes.
+ * Missing = not moved.
+ */
+export const Offsets = z.record(z.string(), z.object({ x: z.number(), y: z.number() }))
+export type Offsets = z.infer<typeof Offsets>
+
 export const ValueFormat = z.enum(['plain', 'thousands', 'millions', 'percent'])
 export type ValueFormat = z.infer<typeof ValueFormat>
 
@@ -31,6 +40,7 @@ export const MetricSlide = z.object({
       placement: z.enum(['card', 'background']),
     })
     .nullable(),
+  offsets: Offsets,
 })
 export type MetricSlide = z.infer<typeof MetricSlide>
 
@@ -57,6 +67,7 @@ export const RankingSlide = z.object({
   order: z.enum(['topDown', 'countdown']),
   layout: z.enum(['list', 'bars', 'grid']),
   format: ValueFormat,
+  offsets: Offsets,
 })
 export type RankingSlide = z.infer<typeof RankingSlide>
 
@@ -71,6 +82,7 @@ export const Intro = z.object({
   subtitle: z.string(),
   handle: z.string(),
   year: z.string(),
+  offsets: Offsets,
 })
 export type Intro = z.infer<typeof Intro>
 
@@ -79,6 +91,7 @@ export const Outro = z.object({
   enabled: z.boolean(),
   line: z.string(),
   handle: z.string(),
+  offsets: Offsets,
 })
 export type Outro = z.infer<typeof Outro>
 
@@ -95,7 +108,7 @@ export const Music = z.object({
 export type Music = z.infer<typeof Music>
 
 /** Bump when the shape changes, and add a step to model/migrations.ts. */
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
 
 export const Project = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),

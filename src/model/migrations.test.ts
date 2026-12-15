@@ -25,6 +25,14 @@ describe('loadProject', () => {
     expect(project.slides[0]).toMatchObject({ type: 'metric', image: null })
   })
 
+  it('upgrades a version 2 project with no dragged positions', () => {
+    const sample = sampleProject()
+    const { offsets: _i, ...intro } = sample.intro
+    const { offsets: _o, ...outro } = sample.outro
+    const v2 = { ...sample, schemaVersion: 2, intro, outro, slides: sample.slides.map(({ offsets: _s, ...s }) => s) }
+    expect(loadProject(v2)).toEqual(sample)
+  })
+
   it('rejects newer versions and damaged projects with a readable error', () => {
     expect(() => loadProject({ ...sampleProject(), schemaVersion: SCHEMA_VERSION + 1 })).toThrow(/newer version/)
     expect(() => loadProject({ ...sampleProject(), slides: 'nope' })).toThrow(/damaged/)

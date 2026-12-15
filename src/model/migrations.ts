@@ -16,6 +16,14 @@ const steps: Record<number, (p: Raw) => Raw> = {
     outro: { enabled: false, line: '', handle: '' },
     music: null,
   }),
+  // v3 added dragged element positions on every card.
+  2: (p) => ({
+    ...p,
+    schemaVersion: 3,
+    slides: (p.slides as Raw[]).map((s) => ({ ...s, offsets: {} })),
+    intro: { ...(p.intro as Raw), offsets: {} },
+    outro: { ...(p.outro as Raw), offsets: {} },
+  }),
 }
 
 /** Migrates and validates a project from storage or a file. Throws a readable error if it's not valid. */

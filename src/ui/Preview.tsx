@@ -1,15 +1,33 @@
 import { Button, Card, Center, Checkbox, Divider, Group, ScrollArea, Slider, Stack, Text } from '@mantine/core'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { FPS } from '../export/clip'
-import { SIZES } from '../model/schema'
-import { renderFrame } from '../render/renderFrame'
-import { locate, slideSpans, storyDuration } from '../render/timeline'
+import { SIZES, type Offsets } from '../model/schema'
+import { safeArea, safeHeight, safeWidth, type Hit } from '../render/context'
+import { renderFrame, segmentCard } from '../render/renderFrame'
+import { locate, slideSpans, storyDuration, type Segment } from '../render/timeline'
 import { useAssets } from '../assets/assets'
 import { useStory } from '../store'
 import { getTheme } from '../themes'
 import { PanelTitle } from './PanelTitle'
 import { useMusicPreview } from './useMusicPreview'
 import { useThemeFonts } from './useThemeFonts'
+
+/** Saves the dragged positions of the card a segment shows (one undo step per drag, see store.ts). */
+function setOffsets(segment: Segment, offsets: Offsets): void {
+  const { project, setIntro, setOutro, updateSlide } = useStory.getState()
+  if (segment.kind === 'intro') setIntro({ offsets })
+  else if (segment.kind === 'outro') setOutro({ offsets })
+  else updateSlide(project.slides[segment.index].id, { offsets })
+}
+
+interface Drag {
+  segment: Segment
+  key: string
+  /** Pointer position where the drag started, in canvas px. */
+  from: { x: number; y: number }
+  /** The element's offset when the drag started, as stored (fractions of the safe area). */
+  start: { x: number; y: number }
+}
 
 /** The middle column: the canvas preview, with the player pinned to the bottom. */
 export function Preview() {
@@ -27,6 +45,15 @@ export function Preview() {
 
   const images = useAssets((s) => s.images)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  /** Draggable elements in the frame on screen, in drawing order. */
+  const hitsRef = useRef<Hit[]>([])
+  const dragRef = useRef<Drag | null>(null)
+  const segment = locate(project, t)?.segment
+  // Offsets are stored as fractions of the safe area.
+  const area = { width, height, safe: safeArea(project.size) }
+  const areaW = safeWidth(area)
+  const areaH = safeHeight(area)
+  const moved = segment ? Object.keys(segmentCard(project, segment).offsets).length > 0 : false
   const [playing, setPlaying] = useState(false)
   const [loopSlide, setLoopSlide] = useState(false)
   const fontsReady = useThemeFonts(theme)
@@ -59,8 +86,45 @@ export function Preview() {
     // Paused right at a slide's start (as after selecting it), show that slide's own
     // first frame rather than the previous slide it is about to transition from.
     const atStart = !playing && locate(project, t)?.local === 0
-    if (ctx && fontsReady) renderFrame(ctx, project, theme, t, { images, isolated: atStart })
+    if (!ctx || !fontsReady) return
+    const hits: Hit[] = []
+    renderFrame(ctx, project, theme, t, { images, isolated: atStart, hits })
+    hitsRef.current = hits
   }, [project, theme, t, width, height, fontsReady, images, playing])
+
+  /** The pointer's position in canvas px. */
+  const canvasPoint = (e: PointerEvent<HTMLCanvasElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    return { x: ((e.clientX - r.left) * width) / r.width, y: ((e.clientY - r.top) * height) / r.height }
+  }
+
+  /** The topmost draggable element under the pointer. */
+  const hitAt = (p: { x: number; y: number }) =>
+    [...hitsRef.current].reverse().find((h) => p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h)
+
+  const startDrag = (e: PointerEvent<HTMLCanvasElement>) => {
+    const from = canvasPoint(e)
+    const hit = hitAt(from)
+    if (!hit || !segment) return
+    setPlaying(false)
+    e.currentTarget.setPointerCapture(e.pointerId)
+    // Start from where the element is drawn, so a drag never starts with a dead zone after it hit the safe area's edge.
+    dragRef.current = { segment, key: hit.key, from, start: { x: hit.dx / areaW, y: hit.dy / areaH } }
+  }
+
+  const drag = (e: PointerEvent<HTMLCanvasElement>) => {
+    const p = canvasPoint(e)
+    const d = dragRef.current
+    e.currentTarget.style.cursor = d ? 'grabbing' : hitAt(p) ? 'grab' : ''
+    if (!d) return
+    const card = segmentCard(useStory.getState().project, d.segment)
+    const offset = { x: d.start.x + (p.x - d.from.x) / areaW, y: d.start.y + (p.y - d.from.y) / areaH }
+    setOffsets(d.segment, { ...card.offsets, [d.key]: offset })
+  }
+
+  const endDrag = () => {
+    dragRef.current = null
+  }
 
   const togglePlay = () => {
     if (!playing && (t < slideStart || t >= slideLast)) seek(slideStart)
@@ -74,7 +138,15 @@ export function Preview() {
           <PanelTitle id="card-preview-heading">Card Preview</PanelTitle>
           <Center>
             <div className="stage" style={{ aspectRatio: `${width} / ${height}`, '--ratio': width / height } as CSSProperties}>
-              <canvas ref={canvasRef} width={width} height={height} />
+              <canvas
+                ref={canvasRef}
+                width={width}
+                height={height}
+                onPointerDown={startDrag}
+                onPointerMove={drag}
+                onPointerUp={endDrag}
+                onPointerCancel={endDrag}
+              />
             </div>
           </Center>
         </Stack>
@@ -86,6 +158,9 @@ export function Preview() {
         </Button>
         <Button variant="default" onClick={() => seek(slideStart)}>
           Restart
+        </Button>
+        <Button variant="default" disabled={!moved} onClick={() => segment && setOffsets(segment, {})}>
+          Reset positions
         </Button>
         <Slider
           thumbLabel="Scrub"

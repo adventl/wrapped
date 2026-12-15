@@ -15,7 +15,7 @@
 
 /* As wide as the column allows, but no taller than --stage-max-height; --ratio is width / height. */
 .stage { --stage-max-height: min(70vh, 900px); width: min(100%, calc(var(--stage-max-height) * var(--ratio))); }
-.stage canvas { width: 100%; height: 100%; display: block; border-radius: 12px; background: #000; }
+.stage canvas { width: 100%; height: 100%; display: block; border-radius: 12px; background: #000; touch-action: none; }
 
 /* Slide previews: one vertical column in the timeline, a row on narrower screens. Mantine's ScrollArea scrolls them. */
 .slide-strip { display: flex; flex-direction: column; gap: 10px; list-style: none; margin: 0; padding: 2px; }
