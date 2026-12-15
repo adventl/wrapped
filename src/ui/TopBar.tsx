@@ -10,6 +10,7 @@ import { SIZES, type SizeId } from '../model/schema'
 import { decodeProjectFile, encodeProjectFile, PROJECT_EXTENSION } from '../persist/projectFile'
 import { redo, undo, useStory } from '../store'
 import { themes } from '../themes'
+import { ExportPanel } from './ExportPanel'
 
 function isTextField(el: EventTarget | null): boolean {
   return el instanceof HTMLElement && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))
@@ -93,6 +94,7 @@ export function TopBar() {
         <Button variant="default" onClick={save}>
           Save
         </Button>
+        <ExportPanel />
       </Group>
       <Select
         label="Size"

@@ -1,4 +1,4 @@
-import { Button, Checkbox, Group, Slider, Stack, Text } from '@mantine/core'
+import { Button, Card, Center, Checkbox, Divider, Group, ScrollArea, Slider, Stack, Text } from '@mantine/core'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { SIZES } from '../model/schema'
 import { renderFrame } from '../render/renderFrame'
@@ -6,9 +6,11 @@ import { locate, slideSpans, storyDuration } from '../render/timeline'
 import { useAssets } from '../assets/assets'
 import { useStory } from '../store'
 import { getTheme } from '../themes'
+import { PanelTitle } from './PanelTitle'
 import { useMusicPreview } from './useMusicPreview'
 import { useThemeFonts } from './useThemeFonts'
 
+/** The middle column: the canvas preview, with the player pinned to the bottom. */
 export function Preview() {
   const { project, selected, t, seek } = useStory()
   const theme = getTheme(project.themeId)
@@ -62,11 +64,19 @@ export function Preview() {
   }
 
   return (
-    <Stack align="center" gap="sm">
-      <div className="stage" style={{ aspectRatio: `${width} / ${height}`, '--ratio': width / height } as CSSProperties}>
-        <canvas ref={canvasRef} width={width} height={height} />
-      </div>
-      <Group justify="center" gap="xs" w="100%">
+    <Card component="section" withBorder radius="md" className="panel card-preview" aria-labelledby="card-preview-heading">
+      <ScrollArea className="panel-scroll" offsetScrollbars="present">
+        <Stack>
+          <PanelTitle id="card-preview-heading">Card Preview</PanelTitle>
+          <Center>
+            <div className="stage" style={{ aspectRatio: `${width} / ${height}`, '--ratio': width / height } as CSSProperties}>
+              <canvas ref={canvasRef} width={width} height={height} />
+            </div>
+          </Center>
+        </Stack>
+      </ScrollArea>
+      <Divider />
+      <Group justify="center" gap="xs">
         <Button variant="default" onClick={togglePlay}>
           {playing ? 'Pause' : 'Play'}
         </Button>
@@ -96,6 +106,6 @@ export function Preview() {
           onChange={(e) => setLoopSlide(e.currentTarget.checked)}
         />
       </Group>
-    </Stack>
+    </Card>
   )
 }
