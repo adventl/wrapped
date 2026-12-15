@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { useAssets } from '../assets/assets'
 import { FPS } from '../export/clip'
 import { SIZES } from '../model/schema'
@@ -16,14 +17,24 @@ let fullSize: HTMLCanvasElement | null = null
 
 /** The slide's last frame (as the slide PNG export shows it), drawn small. */
 export function SlideThumb({ index }: { index: number }) {
-  const project = useStory((s) => s.project)
+  // Only what this thumbnail's pixels depend on, so editing one slide doesn't redraw every thumbnail.
+  // The intro shifts the slide's position, which varies its background.
+  const { slide, themeId, size, intro } = useStory(
+    useShallow((s) => ({
+      slide: s.project.slides[index],
+      themeId: s.project.themeId,
+      size: s.project.size,
+      intro: s.project.intro.enabled,
+    })),
+  )
   const images = useAssets((s) => s.images)
-  const theme = getTheme(project.themeId)
+  const theme = getTheme(themeId)
   const fontsReady = useThemeFonts(theme)
-  const { width, height } = SIZES[project.size]
+  const { width, height } = SIZES[size]
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
+    const { project } = useStory.getState()
     const span = slideSpans(project)[index]
     const thumb = canvasRef.current?.getContext('2d')
     if (!span || !thumb || !fontsReady) return
@@ -34,7 +45,7 @@ export function SlideThumb({ index }: { index: number }) {
     }
     renderFrame(fullSize.getContext('2d')!, project, theme, span.end - 1 / FPS, { isolated: true, images })
     thumb.drawImage(fullSize, 0, 0, thumb.canvas.width, thumb.canvas.height)
-  }, [project, theme, index, width, height, images, fontsReady])
+  }, [slide, intro, theme, index, width, height, images, fontsReady])
 
   return (
     <canvas

@@ -19,7 +19,8 @@ interface StoryState {
   setIntro: (patch: Partial<Intro>) => void
   setOutro: (patch: Partial<Outro>) => void
   setMusic: (music: Music | null) => void
-  updateSlide: (index: number, patch: Partial<Slide>) => void
+  /** Updates a slide by id. A function patch is applied to the slide as it is now, for changes that finish later. */
+  updateSlide: (id: string, patch: Partial<Slide> | ((slide: Slide) => Partial<Slide>)) => void
   addSlide: (type: Slide['type']) => void
   duplicateSlide: (index: number) => void
   deleteSlide: (index: number) => void
@@ -33,7 +34,7 @@ let lastChange = 0
 
 /**
  * Records the state before a burst of changes, and nothing more until the
- * changes pause for UNDO_GROUP_MS. Undo and redo end a burst.
+ * changes pause for UNDO_GROUP_MS. Undo, redo and ownStep end a burst.
  */
 function groupBursts<A extends unknown[]>(save: (...args: A) => void): (...args: A) => void {
   return (...args) => {
@@ -41,6 +42,13 @@ function groupBursts<A extends unknown[]>(save: (...args: A) => void): (...args:
     if (now - lastChange > UNDO_GROUP_MS) save(...args)
     lastChange = now
   }
+}
+
+/** Records a change as an undo step of its own, never merged with the changes just before or after it. */
+function ownStep(change: () => void): void {
+  lastChange = 0
+  change()
+  lastChange = 0
 }
 
 /** Where a slide starts, so playing from there shows its transition in and its whole animation. */
@@ -61,45 +69,55 @@ export const useStory = create<StoryState>()(
       t: 0,
       select: (selected) => set((s) => ({ selected, t: slideStart(s.project, selected) })),
       seek: (t) => set({ t }),
-      setProject: (project) => set({ project, selected: 0, t: 0 }),
+      setProject: (project) => ownStep(() => set({ project, selected: 0, t: 0 })),
       setSize: (size) => set((s) => ({ project: { ...s.project, size } })),
       setTheme: (themeId) => set((s) => ({ project: { ...s.project, themeId } })),
       setIntro: (patch) => set((s) => ({ project: { ...s.project, intro: { ...s.project.intro, ...patch } } })),
       setOutro: (patch) => set((s) => ({ project: { ...s.project, outro: { ...s.project.outro, ...patch } } })),
       setMusic: (music) => set((s) => ({ project: { ...s.project, music } })),
-      updateSlide: (index, patch) =>
+      updateSlide: (id, patch) =>
         set((s) => ({
           project: {
             ...s.project,
-            slides: s.project.slides.map((slide, i) => (i === index ? ({ ...slide, ...patch } as Slide) : slide)),
+            slides: s.project.slides.map((slide) =>
+              slide.id === id ? ({ ...slide, ...(typeof patch === 'function' ? patch(slide) : patch) } as Slide) : slide,
+            ),
           },
         })),
       addSlide: (type) =>
-        set((s) => {
-          const slides = [...s.project.slides]
-          slides.splice(s.selected + 1, 0, slideTypes[type].create(newId()))
-          return withSlides(s, slides, s.selected + 1)
-        }),
+        ownStep(() =>
+          set((s) => {
+            const slides = [...s.project.slides]
+            slides.splice(s.selected + 1, 0, slideTypes[type].create(newId()))
+            return withSlides(s, slides, s.selected + 1)
+          }),
+        ),
       duplicateSlide: (index) =>
-        set((s) => {
-          const slides = [...s.project.slides]
-          slides.splice(index + 1, 0, { ...structuredClone(slides[index]), id: newId() })
-          return withSlides(s, slides, index + 1)
-        }),
+        ownStep(() =>
+          set((s) => {
+            const slides = [...s.project.slides]
+            slides.splice(index + 1, 0, { ...structuredClone(slides[index]), id: newId() })
+            return withSlides(s, slides, index + 1)
+          }),
+        ),
       deleteSlide: (index) =>
-        set((s) => {
-          if (s.project.slides.length <= 1) return {}
-          const slides = s.project.slides.filter((_, i) => i !== index)
-          return withSlides(s, slides, Math.min(index, slides.length - 1))
-        }),
+        ownStep(() =>
+          set((s) => {
+            if (s.project.slides.length <= 1) return {}
+            const slides = s.project.slides.filter((_, i) => i !== index)
+            return withSlides(s, slides, Math.min(index, slides.length - 1))
+          }),
+        ),
       moveSlide: (from, to) =>
-        set((s) => {
-          if (to < 0 || to >= s.project.slides.length || from === to) return {}
-          const slides = [...s.project.slides]
-          const [moved] = slides.splice(from, 1)
-          slides.splice(to, 0, moved)
-          return withSlides(s, slides, to)
-        }),
+        ownStep(() =>
+          set((s) => {
+            if (to < 0 || to >= s.project.slides.length || from === to) return {}
+            const slides = [...s.project.slides]
+            const [moved] = slides.splice(from, 1)
+            slides.splice(to, 0, moved)
+            return withSlides(s, slides, to)
+          }),
+        ),
     }),
     {
       // Only the project is undoable; selection and the playhead are not.

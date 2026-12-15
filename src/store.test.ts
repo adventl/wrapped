@@ -37,11 +37,10 @@ describe('story store', () => {
     expect(ids()).toHaveLength(1)
   })
 
-  it('undoes and redoes project changes', async () => {
+  it('undoes and redoes project changes', () => {
     const original = ids()
+    // Each slide action is its own undo step, however quickly they follow each other.
     useStory.getState().deleteSlide(2)
-    // Changes in a quick burst are one undo step; wait for the burst to end.
-    await new Promise((r) => setTimeout(r, 700))
     useStory.getState().deleteSlide(0)
     expect(ids()).toHaveLength(1)
 
@@ -78,6 +77,22 @@ describe('story store', () => {
     useStory.getState().select(2)
     const { project, t } = useStory.getState()
     expect(locate(project, t)).toMatchObject({ segment: { kind: 'slide', index: 2 }, local: 0 })
+  })
+
+  it('undoes a burst of typing as one step', () => {
+    const id = ids()[0]
+    const { updateSlide } = useStory.getState()
+    updateSlide(id, { metricName: 'a' })
+    updateSlide(id, { metricName: 'ab' })
+    undo()
+    expect(useStory.getState().project.slides[0]).toMatchObject({ metricName: 'Total views' })
+  })
+
+  it('updates a slide by id, applying a function patch to the slide as it is now', () => {
+    const id = ids()[0]
+    useStory.getState().moveSlide(0, 2)
+    useStory.getState().updateSlide(id, (slide) => ({ text: `${slide.type} moved` }))
+    expect(useStory.getState().project.slides[2]).toMatchObject({ id, text: 'metric moved' })
   })
 
   it('does not record selection or playhead changes', () => {

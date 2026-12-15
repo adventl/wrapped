@@ -26,7 +26,7 @@ export function Configuration() {
           <Text fw={700}>
             Slide {s.selected + 1} · {slideModule(slide).label}
           </Text>
-          <SlideForm key={slide.id} slide={slide} onChange={(patch) => s.updateSlide(s.selected, patch)} />
+          <SlideForm key={slide.id} slide={slide} onChange={(patch) => s.updateSlide(slide.id, patch)} />
         </>
       )}
       <Title order={3} fz="sm" c="dimmed">

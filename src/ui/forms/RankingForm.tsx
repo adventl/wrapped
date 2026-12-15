@@ -4,6 +4,7 @@ import { RANKING_MAX_ITEMS, RANKING_MIN_ITEMS, ValueFormat, type RankingItem, ty
 import { newRankingItem, rankingDuration } from '../../slides/ranking'
 import { ImagePicker } from '../ImagePicker'
 import { FORMAT_LABELS } from './formatLabels'
+import type { SlidePatch } from './index'
 
 const LAYOUTS: Record<RankingSlide['layout'], string> = {
   list: 'Numbered list',
@@ -11,10 +12,13 @@ const LAYOUTS: Record<RankingSlide['layout'], string> = {
   grid: 'Image grid (needs images)',
 }
 
-export function RankingForm({ slide, onChange }: { slide: RankingSlide; onChange: (patch: Partial<RankingSlide>) => void }) {
+export function RankingForm({ slide, onChange }: { slide: RankingSlide; onChange: (patch: SlidePatch<RankingSlide>) => void }) {
   const items = slide.items
   const setItems = (next: RankingItem[]) => onChange({ items: next })
-  const updateItem = (i: number, patch: Partial<RankingItem>) => setItems(items.map((it, j) => (j === i ? { ...it, ...patch } : it)))
+  // Applied to the items as they are when the change lands, so an image that finishes loading later
+  // doesn't undo edits made meanwhile, and still finds its item if it moved.
+  const updateItem = (id: string, patch: Partial<RankingItem>) =>
+    onChange((s) => ({ items: s.items.map((it) => (it.id === id ? { ...it, ...patch } : it)) }))
   const moveItem = (from: number, to: number) => {
     const next = [...items]
     const [moved] = next.splice(from, 1)
@@ -84,7 +88,7 @@ export function RankingForm({ slide, onChange }: { slide: RankingSlide; onChange
                   aria-label={`Label of item ${i + 1}`}
                   placeholder="Label"
                   value={item.label}
-                  onChange={(e) => updateItem(i, { label: e.currentTarget.value })}
+                  onChange={(e) => updateItem(item.id, { label: e.currentTarget.value })}
                 />
                 <NumberInput
                   flex={1}
@@ -92,7 +96,7 @@ export function RankingForm({ slide, onChange }: { slide: RankingSlide; onChange
                   placeholder="Value"
                   inputMode="decimal"
                   value={item.value ?? ''}
-                  onChange={(v) => updateItem(i, { value: typeof v === 'number' ? v : null })}
+                  onChange={(v) => updateItem(item.id, { value: typeof v === 'number' ? v : null })}
                 />
               </Group>
               <Group gap="xs" pl={36}>
@@ -125,7 +129,7 @@ export function RankingForm({ slide, onChange }: { slide: RankingSlide; onChange
                 </ActionIcon>
               </Group>
               <Group pl={36}>
-                <ImagePicker assetId={item.imageId} label={`Image for item ${i + 1}`} onChange={(imageId) => updateItem(i, { imageId })} />
+                <ImagePicker assetId={item.imageId} label={`Image for item ${i + 1}`} onChange={(imageId) => updateItem(item.id, { imageId })} />
               </Group>
             </Stack>
           ))}
