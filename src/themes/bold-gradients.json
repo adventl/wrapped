@@ -10,6 +10,7 @@
       { "kind": "linear", "angle": 130, "stops": ["#ff5ec4", "#ff8a00"] }
     ],
     "backgroundDrift": 6,
+    "backgroundPulse": 0.3,
     "text": "#ffffff",
     "muted": "rgba(255,255,255,0.82)",
     "accent": "#fff35c",
@@ -28,7 +29,8 @@
     "easing": "easeOutQuart",
     "countUpSeconds": 1.5,
     "transition": "fade",
-    "transitionSeconds": 0.4
+    "transitionSeconds": 0.4,
+    "entrance": "pop"
   },
   "decoration": { "kind": "blobs", "count": 4, "color": "rgba(255,255,255,0.13)" }
 }

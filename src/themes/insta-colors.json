@@ -8,6 +8,7 @@
       { "kind": "radial", "center": [0.5, 1.1], "stops": ["#ffcf5c", "#fd5c4a", "#e2337f", "#7b38d1"] }
     ],
     "backgroundDrift": 20,
+    "backgroundPulse": 0.2,
     "text": "#ffffff",
     "muted": "rgba(255,255,255,0.85)",
     "accent": "#fff1a8",
@@ -27,7 +28,8 @@
     "easing": "easeOutQuart",
     "countUpSeconds": 1.5,
     "transition": "zoom",
-    "transitionSeconds": 0.45
+    "transitionSeconds": 0.45,
+    "entrance": "slide"
   },
   "overrides": { "ranking": { "firstAccent": "#ffe066" } },
   "decoration": { "kind": "blobs", "count": 3, "color": "rgba(255,255,255,0.12)" }

@@ -1,7 +1,7 @@
 import { formatValue } from '../model/format'
 import type { RankingItem, RankingSlide } from '../model/schema'
 import type { RenderContext } from '../render/context'
-import { pausedTimeline } from '../render/anim'
+import { drawEntering, entranceTween, pausedTimeline } from '../render/anim'
 import { countEase, easings } from '../render/easing'
 import { drawImageBox, roundedRect } from '../render/image'
 import { font, wrapText } from '../render/text'
@@ -44,8 +44,7 @@ interface ItemStyle {
   s: RankingSlide
   /** Colour of #1. */
   first: string
-  baseAlpha: number
-  /** Per item, by rank: how far it has appeared (0 → 1), and how far its value and bar have grown. */
+  /** Per item, by rank: how far it has entered (0 → 1, may overshoot), and how far its value and bar have grown. */
   reveal: { k: number; grow: number }[]
 }
 
@@ -63,7 +62,7 @@ function valueText(s: RankingSlide, item: RankingItem, k = 1): string {
 }
 
 function drawList(st: ItemStyle, area: Area): void {
-  const { ctx, rc, s, first, baseAlpha, reveal } = st
+  const { ctx, rc, s, first, reveal } = st
   const { type, colors } = rc.theme
   const n = s.items.length
   const rowH = Math.min(area.h / n, type.scale.name * 1.6)
@@ -75,39 +74,37 @@ function drawList(st: ItemStyle, area: Area): void {
 
   ctx.textBaseline = 'middle'
   s.items.forEach((item, rank) => {
-    const { k } = reveal[rank]
     const cy = y + rowH / 2
-    const dx = (1 - k) * 60
     const isFirst = rank === 0
-    ctx.globalAlpha = baseAlpha * k
+    drawEntering(ctx, rc.theme.motion.entrance, reveal[rank].k, area.x, cy, () => {
+      ctx.font = font(type.displayWeight, size, type.displayFamily)
+      ctx.fillStyle = isFirst ? first : colors.muted
+      ctx.fillText(String(rank + 1), area.x, cy)
 
-    ctx.font = font(type.displayWeight, size, type.displayFamily)
-    ctx.fillStyle = isFirst ? first : colors.muted
-    ctx.fillText(String(rank + 1), area.x + dx, cy)
+      ctx.font = font(type.bodyWeight, size * 0.8, type.bodyFamily)
+      const value = item.value === null && s.layout === 'list' ? '' : valueText(s, item)
+      const valueW = value ? ctx.measureText(value).width + size * 0.5 : 0
+      ctx.textAlign = 'right'
+      ctx.fillStyle = colors.muted
+      if (value) ctx.fillText(value, area.x + area.w, cy)
+      ctx.textAlign = 'left'
 
-    ctx.font = font(type.bodyWeight, size * 0.8, type.bodyFamily)
-    const value = item.value === null && s.layout === 'list' ? '' : valueText(s, item)
-    const valueW = value ? ctx.measureText(value).width + size * 0.5 : 0
-    ctx.textAlign = 'right'
-    ctx.fillStyle = colors.muted
-    if (value) ctx.fillText(value, area.x + area.w + dx, cy)
-    ctx.textAlign = 'left'
+      if (thumb) {
+        const img = item.imageId ? rc.images[item.imageId] : undefined
+        drawImageBox(ctx, img, area.x + rankW, cy - thumb / 2, thumb, thumb, thumb * 0.12, colors.placeholder)
+      }
 
-    if (thumb) {
-      const img = item.imageId ? rc.images[item.imageId] : undefined
-      drawImageBox(ctx, img, area.x + rankW + dx, cy - thumb / 2, thumb, thumb, thumb * 0.12, colors.placeholder)
-    }
-
-    ctx.font = font(type.bodyStrongWeight, size, type.bodyFamily)
-    ctx.fillStyle = item.label ? (isFirst ? first : colors.text) : colors.placeholder
-    const labelX = area.x + rankW + thumbW
-    ctx.fillText(oneLine(ctx, item.label || PLACEHOLDER_LABEL, area.w - rankW - thumbW - valueW), labelX + dx, cy)
+      ctx.font = font(type.bodyStrongWeight, size, type.bodyFamily)
+      ctx.fillStyle = item.label ? (isFirst ? first : colors.text) : colors.placeholder
+      const labelX = area.x + rankW + thumbW
+      ctx.fillText(oneLine(ctx, item.label || PLACEHOLDER_LABEL, area.w - rankW - thumbW - valueW), labelX, cy)
+    })
     y += rowH
   })
 }
 
 function drawBars(st: ItemStyle, area: Area): void {
-  const { ctx, rc, s, first, baseAlpha, reveal } = st
+  const { ctx, rc, s, first, reveal } = st
   const { type, colors } = rc.theme
   const n = s.items.length
   const rowH = Math.min(area.h / n, type.scale.name * 2)
@@ -125,36 +122,37 @@ function drawBars(st: ItemStyle, area: Area): void {
     // The value counts up and the bar grows with it.
     const { k, grow } = reveal[rank]
     const isFirst = rank === 0
-    ctx.globalAlpha = baseAlpha * k
+    drawEntering(ctx, rc.theme.motion.entrance, k, area.x, y + rowH / 2, () => {
+      ctx.font = font(type.bodyWeight, size, type.bodyFamily)
+      const value = valueText(s, item, grow)
+      ctx.textAlign = 'right'
+      ctx.fillStyle = colors.muted
+      ctx.fillText(value, area.x + area.w, y)
+      const valueW = ctx.measureText(valueText(s, item)).width + size
 
-    ctx.font = font(type.bodyWeight, size, type.bodyFamily)
-    const value = valueText(s, item, grow)
-    ctx.textAlign = 'right'
-    ctx.fillStyle = colors.muted
-    ctx.fillText(value, area.x + area.w, y)
-    const valueW = ctx.measureText(valueText(s, item)).width + size
+      ctx.textAlign = 'left'
+      ctx.font = font(type.bodyStrongWeight, size, type.bodyFamily)
+      ctx.fillStyle = item.label ? colors.text : colors.placeholder
+      if (thumb) {
+        const img = item.imageId ? rc.images[item.imageId] : undefined
+        drawImageBox(ctx, img, area.x, y, thumb, thumb, thumb * 0.12, colors.placeholder)
+      }
+      ctx.fillText(oneLine(ctx, `${rank + 1}. ${item.label || PLACEHOLDER_LABEL}`, w - valueW), x, y)
 
-    ctx.textAlign = 'left'
-    ctx.font = font(type.bodyStrongWeight, size, type.bodyFamily)
-    ctx.fillStyle = item.label ? colors.text : colors.placeholder
-    if (thumb) {
-      const img = item.imageId ? rc.images[item.imageId] : undefined
-      drawImageBox(ctx, img, area.x, y, thumb, thumb, thumb * 0.12, colors.placeholder)
-    }
-    ctx.fillText(oneLine(ctx, `${rank + 1}. ${item.label || PLACEHOLDER_LABEL}`, w - valueW), x, y)
-
-    const barY = y + size * 1.35
-    const full = max > 0 && item.value !== null ? (item.value / max) * w : 0
-    ctx.fillStyle = colors.placeholder
-    roundedRect(ctx, x, barY, w, barH, barH / 2)
-    ctx.globalAlpha = baseAlpha * k * 0.35
-    ctx.fill()
-    ctx.globalAlpha = baseAlpha * k
-    if (full > 0) {
-      ctx.fillStyle = isFirst ? first : colors.text
-      roundedRect(ctx, x, barY, Math.max(barH, full * grow), barH, barH / 2)
+      const barY = y + size * 1.35
+      const full = max > 0 && item.value !== null ? (item.value / max) * w : 0
+      ctx.fillStyle = colors.placeholder
+      roundedRect(ctx, x, barY, w, barH, barH / 2)
+      const alpha = ctx.globalAlpha
+      ctx.globalAlpha = alpha * 0.35
       ctx.fill()
-    }
+      ctx.globalAlpha = alpha
+      if (full > 0) {
+        ctx.fillStyle = isFirst ? first : colors.text
+        roundedRect(ctx, x, barY, Math.max(barH, full * grow), barH, barH / 2)
+        ctx.fill()
+      }
+    })
     y += rowH
   })
 }
@@ -171,7 +169,7 @@ function gridColumns(n: number, area: Area, labelH: number, gap: number): { cols
 }
 
 function drawGrid(st: ItemStyle, area: Area): void {
-  const { ctx, rc, s, first, baseAlpha, reveal } = st
+  const { ctx, rc, s, first, reveal } = st
   const { type, colors } = rc.theme
   const n = s.items.length
   const gap = area.w * 0.04
@@ -186,37 +184,37 @@ function drawGrid(st: ItemStyle, area: Area): void {
   const badge = Math.max(cell * 0.22, labelSize * 1.3)
 
   s.items.forEach((item, rank) => {
-    const { k } = reveal[rank]
     const isFirst = rank === 0
     const x = x0 + (rank % cols) * (cell + gap)
-    const y = y0 + Math.floor(rank / cols) * (cell + labelH + gap) + (1 - k) * 40
-    ctx.globalAlpha = baseAlpha * k
+    const y = y0 + Math.floor(rank / cols) * (cell + labelH + gap)
+    drawEntering(ctx, rc.theme.motion.entrance, reveal[rank].k, x + cell / 2, y + cell / 2, () => {
 
-    const img = item.imageId ? rc.images[item.imageId] : undefined
-    drawImageBox(ctx, img, x, y, cell, cell, cell * 0.08, colors.placeholder)
-    if (isFirst) {
-      ctx.strokeStyle = first
-      ctx.lineWidth = Math.max(4, cell * 0.025)
-      roundedRect(ctx, x, y, cell, cell, cell * 0.08)
-      ctx.stroke()
-    }
+      const img = item.imageId ? rc.images[item.imageId] : undefined
+      drawImageBox(ctx, img, x, y, cell, cell, cell * 0.08, colors.placeholder)
+      if (isFirst) {
+        ctx.strokeStyle = first
+        ctx.lineWidth = Math.max(4, cell * 0.025)
+        roundedRect(ctx, x, y, cell, cell, cell * 0.08)
+        ctx.stroke()
+      }
 
-    // Rank badge in the top-left corner.
-    ctx.fillStyle = isFirst ? first : 'rgba(0,0,0,0.6)'
-    ctx.beginPath()
-    ctx.arc(x + badge * 0.7, y + badge * 0.7, badge / 2, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.font = font(type.bodyStrongWeight, badge * 0.55, type.bodyFamily)
-    ctx.fillStyle = isFirst ? 'rgba(0,0,0,0.85)' : '#ffffff'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(String(rank + 1), x + badge * 0.7, y + badge * 0.72)
+      // Rank badge in the top-left corner.
+      ctx.fillStyle = isFirst ? first : 'rgba(0,0,0,0.6)'
+      ctx.beginPath()
+      ctx.arc(x + badge * 0.7, y + badge * 0.7, badge / 2, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.font = font(type.bodyStrongWeight, badge * 0.55, type.bodyFamily)
+      ctx.fillStyle = isFirst ? 'rgba(0,0,0,0.85)' : '#ffffff'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(String(rank + 1), x + badge * 0.7, y + badge * 0.72)
 
-    ctx.font = font(type.bodyStrongWeight, labelSize, type.bodyFamily)
-    ctx.fillStyle = item.label ? colors.text : colors.placeholder
-    ctx.textBaseline = 'top'
-    ctx.fillText(oneLine(ctx, item.label || PLACEHOLDER_LABEL, cell), x + cell / 2, y + cell + labelSize * 0.4)
-    ctx.textAlign = 'left'
+      ctx.font = font(type.bodyStrongWeight, labelSize, type.bodyFamily)
+      ctx.fillStyle = item.label ? colors.text : colors.placeholder
+      ctx.textBaseline = 'top'
+      ctx.fillText(oneLine(ctx, item.label || PLACEHOLDER_LABEL, cell), x + cell / 2, y + cell + labelSize * 0.4)
+      ctx.textAlign = 'left'
+    })
   })
 }
 
@@ -253,16 +251,16 @@ export const rankingSlide: SlideTypeModule<RankingSlide> = {
   draw(ctx, s, t, rc) {
     const { theme, safe, width: W, height: H } = rc
     const { type, colors } = theme
-    const baseAlpha = ctx.globalAlpha
     const maxW = W - safe.left - safe.right
 
     // The title, then each item in reveal order; every value goes 0 → 1.
     const title = { k: 0 }
     const reveal = s.items.map(() => ({ k: 0, grow: 0 }))
-    const tl = pausedTimeline(easings[theme.motion.easing]).add(title, { k: [0, 1], duration: 0.4 }, TITLE_IN)
+    const enter = theme.motion.entrance
+    const tl = pausedTimeline(easings[theme.motion.easing]).add(title, entranceTween(enter, 0.4), TITLE_IN)
     reveal.forEach((item, rank) => {
       const at = revealAt(s, rank)
-      tl.add(item, { k: [0, 1], duration: ITEM_FADE }, at)
+      tl.add(item, entranceTween(enter, ITEM_FADE), at)
       tl.add(item, { grow: [0, 1], duration: ITEM_FADE * 2.5, ease: countEase }, at)
     })
     tl.seek(t)
@@ -271,22 +269,19 @@ export const rankingSlide: SlideTypeModule<RankingSlide> = {
     const titleSize = type.scale.name
     ctx.font = font(type.bodyStrongWeight, titleSize, type.bodyFamily)
     const titleLines = wrapText(ctx, s.title || PLACEHOLDER_TITLE, maxW, 2)
-    ctx.globalAlpha = baseAlpha * title.k
     ctx.fillStyle = s.title ? colors.text : colors.placeholder
     ctx.textBaseline = 'top'
     ctx.textAlign = 'left'
-    let y = safe.top + (1 - title.k) * 30
-    for (const line of titleLines) {
-      ctx.fillText(line, safe.left, y)
-      y += titleSize * 1.15
-    }
+    const titleH = titleLines.length * titleSize * 1.15
+    drawEntering(ctx, enter, title.k, safe.left, safe.top + titleH / 2, () => {
+      titleLines.forEach((line, i) => ctx.fillText(line, safe.left, safe.top + i * titleSize * 1.15))
+    })
 
-    const top = safe.top + titleLines.length * titleSize * 1.15 + titleSize * 0.6
+    const top = safe.top + titleH + titleSize * 0.6
     const area = { x: safe.left, y: top, w: maxW, h: H - safe.bottom - top }
-    const style: ItemStyle = { ctx, rc, s, first: theme.overrides.ranking?.firstAccent ?? colors.accent, baseAlpha, reveal }
+    const style: ItemStyle = { ctx, rc, s, first: theme.overrides.ranking?.firstAccent ?? colors.accent, reveal }
     if (s.layout === 'bars') drawBars(style, area)
     else if (s.layout === 'grid') drawGrid(style, area)
     else drawList(style, area)
-    ctx.globalAlpha = baseAlpha
   },
 }

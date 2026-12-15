@@ -1,3 +1,4 @@
+import { pulseAt } from './anim'
 import type { RenderContext } from './context'
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
@@ -19,6 +20,9 @@ export function drawBackground(ctx: Ctx, rc: RenderContext, localT: number): voi
   const bgs = theme.colors.backgrounds
   const bg = bgs[rc.variant % bgs.length]
 
+  // Gradients squeeze and stretch by up to this fraction as they breathe.
+  const squeeze = theme.colors.backgroundPulse > 0 ? theme.colors.backgroundPulse * pulseAt(localT) : 0
+
   let fill: string | CanvasGradient
   if (bg.kind === 'solid' || bg.stops.length === 1) {
     fill = bg.stops[0]
@@ -27,14 +31,14 @@ export function drawBackground(ctx: Ctx, rc: RenderContext, localT: number): voi
     const drift = (theme.colors.backgroundDrift * localT * Math.PI) / 180
     const cx = W * bg.center[0] + Math.cos(drift) * W * 0.06
     const cy = H * bg.center[1] + Math.sin(drift) * H * 0.04
-    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.hypot(W, H) * 0.75)
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.hypot(W, H) * 0.75 * (1 - squeeze))
     bg.stops.forEach((c, i) => g.addColorStop(i / (bg.stops.length - 1), c))
     fill = g
   } else {
     const angle = ((bg.angle + theme.colors.backgroundDrift * localT) * Math.PI) / 180
     const dx = Math.sin(angle)
     const dy = -Math.cos(angle)
-    const half = (Math.abs(W * dx) + Math.abs(H * dy)) / 2
+    const half = ((Math.abs(W * dx) + Math.abs(H * dy)) / 2) * (1 - squeeze)
     const g = ctx.createLinearGradient(W / 2 - dx * half, H / 2 - dy * half, W / 2 + dx * half, H / 2 + dy * half)
     bg.stops.forEach((c, i) => g.addColorStop(i / (bg.stops.length - 1), c))
     fill = g

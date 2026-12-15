@@ -1,7 +1,7 @@
 import type { Intro, Outro } from '../model/schema'
 import type { Ctx } from '../slides/types'
 import type { RenderContext } from './context'
-import { pausedTimeline } from './anim'
+import { drawEntering, entranceTween, pausedTimeline } from './anim'
 import { easings } from './easing'
 import { font, wrapText } from './text'
 
@@ -17,15 +17,15 @@ interface Line {
   gapBefore: number
 }
 
-/** Centres a block of lines in the safe area; each fades and rises in at its own time. */
+/** Centres a block of lines in the safe area; each enters at its own time, in the theme's style. */
 function drawCentred(ctx: Ctx, lines: Line[], t: number, rc: RenderContext): void {
   const { safe, width: W, height: H, theme } = rc
-  // How far each line has faded and risen in, 0 → 1.
+  // How far each line has entered, 0 → 1 (may overshoot).
+  const enter = theme.motion.entrance
   const shown = lines.map(() => ({ k: 0 }))
   const tl = pausedTimeline(easings[theme.motion.easing])
-  shown.forEach((v, i) => tl.add(v, { k: [0, 1], duration: 0.5 }, lines[i].at))
+  shown.forEach((v, i) => tl.add(v, entranceTween(enter, 0.5), lines[i].at))
   tl.seek(t)
-  const baseAlpha = ctx.globalAlpha
   const blockH = lines.reduce((h, l) => h + l.gapBefore + l.height, 0)
   let y = safe.top + (H - safe.top - safe.bottom - blockH) / 2
   const x = safe.left + (W - safe.left - safe.right) / 2
@@ -34,14 +34,11 @@ function drawCentred(ctx: Ctx, lines: Line[], t: number, rc: RenderContext): voi
   ctx.textAlign = 'center'
   lines.forEach((line, i) => {
     y += line.gapBefore
-    const { k } = shown[i]
-    ctx.globalAlpha = baseAlpha * k
     ctx.font = line.font
     ctx.fillStyle = line.color
-    ctx.fillText(line.text, x, y + (1 - k) * 30)
+    drawEntering(ctx, enter, shown[i].k, x, y + line.height / 2, () => ctx.fillText(line.text, x, y))
     y += line.height
   })
-  ctx.globalAlpha = baseAlpha
   ctx.textAlign = 'left'
 }
 

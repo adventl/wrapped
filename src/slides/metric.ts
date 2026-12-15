@@ -1,6 +1,6 @@
 import type { MetricSlide } from '../model/schema'
 import { formatValue } from '../model/format'
-import { pausedTimeline } from '../render/anim'
+import { drawEntering, entranceTween, pausedTimeline } from '../render/anim'
 import { countEase, easings } from '../render/easing'
 import { drawCover, drawImageBox } from '../render/image'
 import { font, wrapText } from '../render/text'
@@ -51,17 +51,23 @@ export const metricSlide: SlideTypeModule<MetricSlide> = {
     const baseAlpha = ctx.globalAlpha
     const img = s.image ? rc.images[s.image.assetId] : undefined
 
-    // Each value goes 0 → 1 as its element animates in.
-    const a = { bgFade: 0, bgZoom: 0, card: 0, label: 0, valueFade: 0, count: 0, name: 0, text: 0 }
+    // Each value goes 0 → 1 as its element animates in (entrances may overshoot 1).
+    const a = { bgFade: 0, bgZoom: 0, count: 0 }
+    const card = { k: 0 }
+    const label = { k: 0 }
+    const value = { k: 0 }
+    const name = { k: 0 }
+    const text = { k: 0 }
+    const enter = motion.entrance
     pausedTimeline(easings[motion.easing])
       .add(a, { bgFade: [0, 1], duration: 0.6, ease: 'linear' }, 0)
       .add(a, { bgZoom: [0, 1], duration: BG_ZOOM_SECONDS, ease: 'linear' }, 0)
-      .add(a, { card: [0, 1], duration: 0.6 }, 0)
-      .add(a, { label: [0, 1], duration: FADE }, LABEL_IN)
-      .add(a, { valueFade: [0, 1], duration: FADE, ease: 'linear' }, VALUE_IN)
+      .add(card, entranceTween(enter, 0.6), 0)
+      .add(label, entranceTween(enter, FADE), LABEL_IN)
+      .add(value, entranceTween(enter, FADE * 1.5), VALUE_IN)
       .add(a, { count: [0, 1], duration: motion.countUpSeconds, ease: countEase }, VALUE_IN)
-      .add(a, { name: [0, 1], duration: FADE }, VALUE_IN + 0.1)
-      .add(a, { text: [0, 1], duration: 0.5 }, VALUE_IN + motion.countUpSeconds)
+      .add(name, entranceTween(enter, FADE), VALUE_IN + 0.1)
+      .add(text, entranceTween(enter, 0.5), VALUE_IN + motion.countUpSeconds)
       .seek(t)
 
     // Background photo: fades in and slowly zooms, under the theme's overlay for contrast.
@@ -108,48 +114,42 @@ export const metricSlide: SlideTypeModule<MetricSlide> = {
     ctx.textAlign = 'left'
 
     if (cardSize) {
-      ctx.globalAlpha = baseAlpha * a.card
-      drawImageBox(ctx, img, x, y + (1 - a.card) * 30, cardSize, cardSize, cardSize * 0.08, colors.placeholder)
-      ctx.globalAlpha = baseAlpha
+      drawEntering(ctx, enter, card.k, x + cardSize / 2, y + cardSize / 2, () =>
+        drawImageBox(ctx, img, x, y, cardSize, cardSize, cardSize * 0.08, colors.placeholder),
+      )
       y += cardH
     }
 
-    // Label: fades and rises in.
     if (s.label) {
-      ctx.globalAlpha = baseAlpha * a.label
       ctx.font = labelFont
       ctx.fillStyle = colors.accent
-      ctx.fillText(labelText, x, y + (1 - a.label) * 30)
+      drawEntering(ctx, enter, label.k, x, y + labelH / 2, () => ctx.fillText(labelText, x, y))
       y += labelH
     }
 
-    // Value: counts up from 0.
-    ctx.globalAlpha = baseAlpha * a.valueFade
+    // Value: counts up from 0 while it enters.
     ctx.font = valueFont
     ctx.fillStyle = hasValue ? colors.text : colors.placeholder
     const shown = hasValue ? s.prefix + formatValue(s.value! * a.count, s.format, s.value!) + s.suffix : PLACEHOLDER_VALUE
-    ctx.fillText(shown, x, y)
+    drawEntering(ctx, enter, value.k, x, y + valueH / 2, () => ctx.fillText(shown, x, y))
     y += valueH
 
-    // Metric name: fades in with the value.
-    ctx.globalAlpha = baseAlpha * a.name
+    // Metric name: enters just after the value.
     ctx.font = nameFont
     ctx.fillStyle = s.metricName ? colors.text : colors.placeholder
-    for (const line of nameLines) {
-      ctx.fillText(line, x, y)
-      y += nameLineH
-    }
+    drawEntering(ctx, enter, name.k, x, y + (nameLines.length * nameLineH) / 2, () => {
+      nameLines.forEach((line, i) => ctx.fillText(line, x, y + i * nameLineH))
+    })
+    y += nameLines.length * nameLineH
 
-    // Supporting text: slides in from the left once the count-up has finished.
+    // Supporting text: enters once the count-up has finished.
     if (textLines.length) {
       y += gap
-      ctx.globalAlpha = baseAlpha * a.text
       ctx.font = textFont
       ctx.fillStyle = colors.muted
-      for (const line of textLines) {
-        ctx.fillText(line, x - (1 - a.text) * 60, y)
-        y += textLineH
-      }
+      drawEntering(ctx, enter, text.k, x, y + (textLines.length * textLineH) / 2, () => {
+        textLines.forEach((line, i) => ctx.fillText(line, x, y + i * textLineH))
+      })
     }
     ctx.globalAlpha = baseAlpha
   },
