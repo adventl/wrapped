@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import { sampleProject } from './model/sample'
 import type { Element, Music, Project, SizeId, Slide } from './model/schema'
 import { NEW_ELEMENT, newId, TEMPLATES, type TemplateId } from './model/templates'
+import { autoKeyframe } from './render/keyframes'
 import { slideSpans } from './render/timeline'
 
 interface StoryState {
@@ -27,6 +28,7 @@ interface StoryState {
   moveSlide: (from: number, to: number) => void
   /** Adds an element to the selected slide, on top, and opens its settings. */
   addElement: (type: Element['type']) => void
+  /** Changes an element; a change to a setting that has keyframes adds or updates one at the playhead. */
   updateElement: (slideId: string, id: string, patch: Partial<Element>) => void
   deleteElement: (slideId: string, id: string) => void
   /** Moves an element up or down the list (later elements are drawn on top). */
@@ -65,6 +67,13 @@ function slideStart(project: Project, index: number): number {
 function withSlides(s: StoryState, slides: Slide[], selected: number): Partial<StoryState> {
   const project = { ...s.project, slides }
   return { project, selected, selectedElement: null, t: slideStart(project, selected) }
+}
+
+/** Seconds into a slide at the playhead, within the slide. */
+export function slideTime(s: Pick<StoryState, 'project' | 't'>, slideId: string): number {
+  const index = s.project.slides.findIndex((slide) => slide.id === slideId)
+  const span = slideSpans(s.project)[index]
+  return span ? Math.min(Math.max(s.t - span.start, 0), span.end - span.start) : 0
 }
 
 /** The project with one slide's elements changed. */
@@ -143,7 +152,7 @@ export const useStory = create<StoryState>()(
           }),
         ),
       updateElement: (slideId, id, patch) =>
-        set((s) => withElements(s, slideId, (els) => els.map((el) => (el.id === id ? ({ ...el, ...patch } as Element) : el)))),
+        set((s) => withElements(s, slideId, (els) => els.map((el) => (el.id === id ? autoKeyframe(el, patch, slideTime(s, slideId)) : el)))),
       deleteElement: (slideId, id) =>
         ownStep(() =>
           set((s) => ({

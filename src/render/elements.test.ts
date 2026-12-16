@@ -12,6 +12,7 @@ function stubContext(): Ctx {
     save: noop,
     restore: noop,
     translate: noop,
+    rotate: noop,
     scale: noop,
     fillText: noop,
     stroke: noop,

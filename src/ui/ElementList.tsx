@@ -3,19 +3,13 @@ import { IconArrowDown, IconArrowUp, IconLetterT, IconPhoto, IconPlus, IconStar,
 import { useShallow } from 'zustand/react/shallow'
 import type { Element, Slide } from '../model/schema'
 import { useStory } from '../store'
+import { elementName } from './labels'
 
 const TYPES = {
   text: { label: 'Text', Icon: IconLetterT },
   image: { label: 'Image', Icon: IconPhoto },
   icon: { label: 'Icon', Icon: IconStar },
 } as const
-
-/** A short name for an element in the list. */
-function elementName(el: Element): string {
-  if (el.type === 'text') return el.text.trim() || 'Empty text'
-  if (el.type === 'image') return el.assetId ? 'Image' : 'Image (none chosen)'
-  return el.icon || 'Icon'
-}
 
 /** The elements of a card, top of the list = drawn first (at the back). Click one to open its settings. */
 export function ElementList({ slide }: { slide: Slide }) {

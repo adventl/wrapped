@@ -7,6 +7,7 @@ import { renderFrame } from '../render/renderFrame'
 import { locate, slideSpans, storyDuration } from '../render/timeline'
 import { useAssets } from '../assets/assets'
 import { useStory } from '../store'
+import { KeyframeTray } from './KeyframeTray'
 import { PanelTitle } from './PanelTitle'
 import { useDrawReady } from './useDrawReady'
 import { useMusicPreview } from './useMusicPreview'
@@ -173,6 +174,7 @@ export function Preview() {
           onChange={(e) => setLoopSlide(e.currentTarget.checked)}
         />
       </Group>
+      <KeyframeTray />
     </Card>
   )
 }

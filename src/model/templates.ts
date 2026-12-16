@@ -1,25 +1,27 @@
-import { SIZES, type Background, type Element, type IconElement, type ImageElement, type SizeId, type Slide, type TextElement } from './schema'
+import { SIZES, SLIDE_MAX_SECONDS, type Background, type Element, type IconElement, type ImageElement, type SizeId, type Slide, type TextElement } from './schema'
 import { safeArea } from '../render/context'
 
 export function newId(): string {
   return crypto.randomUUID()
 }
 
+/** What a new element of any type starts with: centred, on for the whole card, upright, opaque, no keyframes. */
+function placedDefaults() {
+  return { id: newId(), x: 0.5, y: 0.5, start: 0, end: SLIDE_MAX_SECONDS, rotation: 0, opacity: 1, keyframes: {} }
+}
+
 /** A Text element with the usual settings, centred on the card. */
 export function textElement(fields: Partial<TextElement> = {}): TextElement {
   return {
-    id: newId(),
+    ...placedDefaults(),
     type: 'text',
     text: 'Text',
-    x: 0.5,
-    y: 0.5,
     size: 72,
     font: 'figtree',
     bold: true,
     color: '#ffffff',
     align: 'center',
     width: 1,
-    start: 0,
     animation: 'rise',
     ...fields,
   }
@@ -27,12 +29,12 @@ export function textElement(fields: Partial<TextElement> = {}): TextElement {
 
 /** An empty image box, centred, half the card wide. */
 export function imageElement(fields: Partial<ImageElement> = {}): ImageElement {
-  return { id: newId(), type: 'image', assetId: null, x: 0.5, y: 0.5, start: 0, width: 0.5, radius: 24, ...fields }
+  return { ...placedDefaults(), type: 'image', assetId: null, width: 0.5, radius: 24, ...fields }
 }
 
 /** A white star icon, centred. */
 export function iconElement(fields: Partial<IconElement> = {}): IconElement {
-  return { id: newId(), type: 'icon', source: 'tabler', icon: 'star', x: 0.5, y: 0.5, start: 0, size: 160, color: '#ffffff', ...fields }
+  return { ...placedDefaults(), type: 'icon', source: 'tabler', icon: 'star', size: 160, color: '#ffffff', ...fields }
 }
 
 /** A new element of each type, as the "Add" menu creates it. */

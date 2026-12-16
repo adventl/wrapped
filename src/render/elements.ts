@@ -4,6 +4,7 @@ import type { Element, IconElement, ImageElement, Slide, TextElement } from '../
 import { drawEntering, entranceTween, pausedTimeline } from './anim'
 import { safeHeight, safeWidth, type Ctx, type RenderContext } from './context'
 import { easings } from './easing'
+import { animatedElement, hasKeyframes } from './keyframes'
 import { iconPaths, loadIcons, usesIcons } from './icons'
 import { drawImageBox } from './image'
 import { drawAnimatedText } from './textAnimations'
@@ -23,9 +24,11 @@ export function textFont(el: Pick<TextElement, 'font' | 'bold' | 'size'>): strin
   return font(el.bold ? f.bold : f.regular, el.size, f.family)
 }
 
-/** Draws a card's elements at `t` seconds into it, in list order. */
+/** Draws a card's elements that are on at `t` seconds into it, in list order, as their keyframes have them at t. */
 export function drawElements(ctx: Ctx, slide: Slide, t: number, rc: RenderContext): void {
-  for (const el of slide.elements) {
+  for (const base of slide.elements) {
+    if (t < base.start || t > base.end) continue
+    const el = animatedElement(base, t)
     if (el.type === 'text') drawText(ctx, el, t, rc)
     else if (el.type === 'image') drawImage(ctx, el, t, rc)
     else drawIcon(ctx, el, t, rc)
@@ -42,8 +45,8 @@ function clampAnchor(v: number, size: number): number {
 
 /**
  * Works out where a w × h element goes, records it for the preview's hit-testing,
- * and draws it, entering with ENTRANCE unless it animates itself. `draw` gets the
- * box's top-left corner.
+ * and draws it turned and faded by its rotation and opacity, entering with ENTRANCE
+ * unless it animates itself or has keyframes. `draw` gets the box's top-left corner.
  */
 function placed(
   ctx: Ctx,
@@ -63,13 +66,19 @@ function placed(
   const top = ay - h / 2
   rc.hits?.push({ id: el.id, x: left, y: top, w, h, anchor: { x: (ax - safe.left) / safeWidth(rc), y: (ay - safe.top) / safeHeight(rc) } })
 
-  if (animatesItself) {
+  ctx.save()
+  ctx.globalAlpha *= el.opacity
+  ctx.translate(left + w / 2, ay)
+  ctx.rotate((el.rotation * Math.PI) / 180)
+  ctx.translate(-(left + w / 2), -ay)
+  if (animatesItself || hasKeyframes(el)) {
     draw(left, top)
-    return
+  } else {
+    const enter = { k: 0 }
+    pausedTimeline(easings.easeOutQuart).add(enter, entranceTween(ENTRANCE, ENTER_SECONDS), el.start).seek(t)
+    drawEntering(ctx, ENTRANCE, enter.k, left + w / 2, ay, () => draw(left, top))
   }
-  const enter = { k: 0 }
-  pausedTimeline(easings.easeOutQuart).add(enter, entranceTween(ENTRANCE, ENTER_SECONDS), el.start).seek(t)
-  drawEntering(ctx, ENTRANCE, enter.k, left + w / 2, ay, () => draw(left, top))
+  ctx.restore()
 }
 
 function drawText(ctx: Ctx, el: TextElement, t: number, rc: RenderContext): void {
@@ -83,7 +92,8 @@ function drawText(ctx: Ctx, el: TextElement, t: number, rc: RenderContext): void
   ctx.fillStyle = el.color
   // An empty text shows a faint placeholder, so it can still be found and dragged.
   if (!el.text) ctx.globalAlpha *= 0.45
-  const animation = el.text ? el.animation : 'rise'
+  // Keyframed texts skip their text animation, as other elements skip their entrance.
+  const animation = el.text && !hasKeyframes(el) ? el.animation : 'rise'
   placed(
     ctx,
     el,

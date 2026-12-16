@@ -10,6 +10,24 @@ export const SIZES = {
 
 export type SizeId = keyof typeof SIZES
 
+/** The settings that can be keyframed, each on its own. */
+export const KEYFRAME_SETTINGS = ['position', 'size', 'rotation', 'opacity'] as const
+export type KeyframeSetting = (typeof KEYFRAME_SETTINGS)[number]
+
+export const EASES = ['linear', 'in', 'out', 'inOut'] as const
+export type Ease = (typeof EASES)[number]
+
+/** A saved value of one setting at a moment of the card. */
+export const Keyframe = z.object({
+  /** Seconds into the card. */
+  t: z.number().min(0),
+  /** The setting's fields at t, by name: x and y for Position, size or width for Size. */
+  value: z.record(z.string(), z.number()),
+  /** How the motion from this keyframe to the next one speeds up or slows down. */
+  ease: z.enum(EASES),
+})
+export type Keyframe = z.infer<typeof Keyframe>
+
 /**
  * What every element has. Its position is where its anchor sits, as fractions of
  * the safe area (0 = left or top edge, 1 = right or bottom edge), so it carries
@@ -22,6 +40,14 @@ const Placed = {
   y: z.number(),
   /** Seconds into the card when the element enters. */
   start: z.number().min(0),
+  /** Seconds into the card when it leaves; past the card's end it stays to the end. */
+  end: z.number().min(0),
+  /** Degrees, clockwise. */
+  rotation: z.number(),
+  /** 0 to 1. */
+  opacity: z.number().min(0).max(1),
+  /** Keyframes per setting, in any order. A keyframed setting takes its values from them, not from the fields above. */
+  keyframes: z.partialRecord(z.enum(KEYFRAME_SETTINGS), z.array(Keyframe)),
 }
 
 /** A line or paragraph of text. */
@@ -109,7 +135,7 @@ export const Music = z.object({
 export type Music = z.infer<typeof Music>
 
 /** Bump when the shape changes, and add a step to model/migrations.ts. */
-export const SCHEMA_VERSION = 4
+export const SCHEMA_VERSION = 5
 
 export const Project = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
