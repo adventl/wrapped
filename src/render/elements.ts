@@ -8,7 +8,7 @@ import { animatedElement, hasKeyframes } from './keyframes'
 import { iconPaths, loadIcons, usesIcons } from './icons'
 import { drawImageBox } from './image'
 import { drawAnimatedText } from './textAnimations'
-import { font, linesWidth, wrapText } from './text'
+import { font, wrapText } from './text'
 
 /** Seconds an element takes to enter. */
 const ENTER_SECONDS = 0.5
@@ -55,14 +55,13 @@ function placed(
   rc: RenderContext,
   w: number,
   h: number,
-  align: TextElement['align'],
   draw: (left: number, top: number) => void,
   animatesItself = false,
 ): void {
   const { safe, width: W, height: H } = rc
   const ax = clampAnchor(safe.left + el.x * safeWidth(rc), W)
   const ay = clampAnchor(safe.top + el.y * safeHeight(rc), H)
-  const left = align === 'left' ? ax : align === 'center' ? ax - w / 2 : ax - w
+  const left = ax - w / 2
   const top = ay - h / 2
   rc.hits?.push({ id: el.id, x: left, y: top, w, h, anchor: { x: (ax - safe.left) / safeWidth(rc), y: (ay - safe.top) / safeHeight(rc) } })
 
@@ -86,23 +85,21 @@ function drawText(ctx: Ctx, el: TextElement, t: number, rc: RenderContext): void
   const wrapWidth = el.width * safeWidth(rc)
   const lines = wrapText(ctx, el.text || 'Text', wrapWidth)
   const lineH = el.size * LINE_HEIGHT
-  const w = linesWidth(ctx, lines)
   ctx.save()
   ctx.textBaseline = 'top'
   ctx.fillStyle = el.color
   // An empty text shows a faint placeholder, so it can still be found and dragged.
   if (!el.text) ctx.globalAlpha *= 0.45
-  // Keyframed texts skip their text animation, as other elements skip their entrance.
-  const animation = el.text && !hasKeyframes(el) ? el.animation : 'rise'
+  // Keyframed texts still run their text animation; only the entrance is skipped (see placed).
+  const animation = el.text ? el.animation : 'rise'
   placed(
     ctx,
     el,
     t,
     rc,
-    w,
+    wrapWidth,
     lines.length * lineH,
-    el.align,
-    (left, top) => drawAnimatedText(ctx, { ...el, animation }, lines, { left, top, w, lineH }, t - el.start, wrapWidth),
+    (left, top) => drawAnimatedText(ctx, { ...el, animation }, lines, { left, top, w: wrapWidth, lineH }, t - el.start, wrapWidth),
     animation !== 'rise',
   )
   ctx.restore()
@@ -113,7 +110,7 @@ function drawImage(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext): vo
   const w = el.width * safeWidth(rc)
   // Without an image yet, a square placeholder.
   const h = img ? (w * img.height) / img.width : w
-  placed(ctx, el, t, rc, w, h, 'center', (left, top) => drawImageBox(ctx, img, left, top, w, h, el.radius, PLACEHOLDER))
+  placed(ctx, el, t, rc, w, h, (left, top) => drawImageBox(ctx, img, left, top, w, h, el.radius, PLACEHOLDER))
 }
 
 function drawIcon(ctx: Ctx, el: IconElement, t: number, rc: RenderContext): void {
@@ -123,7 +120,7 @@ function drawIcon(ctx: Ctx, el: IconElement, t: number, rc: RenderContext): void
     ctx.font = `${Math.round(s)}px ${EMOJI_FONTS}`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    placed(ctx, el, t, rc, s, s, 'center', (left, top) => ctx.fillText(el.icon, left + s / 2, top + s / 2))
+    placed(ctx, el, t, rc, s, s, (left, top) => ctx.fillText(el.icon, left + s / 2, top + s / 2))
   } else {
     const icon = iconPaths(el.icon)
     // Tabler icons are 2 px lines on a 24 px grid.
@@ -131,7 +128,7 @@ function drawIcon(ctx: Ctx, el: IconElement, t: number, rc: RenderContext): void
     ctx.lineWidth = 2
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
-    placed(ctx, el, t, rc, s, s, 'center', (left, top) => {
+    placed(ctx, el, t, rc, s, s, (left, top) => {
       ctx.translate(left, top)
       ctx.scale(s / 24, s / 24)
       icon?.forEach((p) => ctx.stroke(p))

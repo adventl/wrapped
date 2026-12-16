@@ -1,7 +1,7 @@
 import { ActionIcon, Button, Group, Menu, Stack, Text, UnstyledButton } from '@mantine/core'
 import { IconArrowDown, IconArrowUp, IconLetterT, IconPhoto, IconPlus, IconStar, IconTrash } from '@tabler/icons-react'
 import { useShallow } from 'zustand/react/shallow'
-import type { Element, Slide } from '../model/schema'
+import { MAX_ELEMENTS, type Element, type Slide } from '../model/schema'
 import { useStory } from '../store'
 import { elementName } from './labels'
 
@@ -22,6 +22,7 @@ export function ElementList({ slide }: { slide: Slide }) {
     })),
   )
   const last = slide.elements.length - 1
+  const full = slide.elements.length >= MAX_ELEMENTS
 
   return (
     <Stack gap="xs">
@@ -56,7 +57,7 @@ export function ElementList({ slide }: { slide: Slide }) {
       </Stack>
       <Menu position="bottom-start">
         <Menu.Target>
-          <Button variant="default" leftSection={<IconPlus size={16} />}>
+          <Button variant="default" leftSection={<IconPlus size={16} />} disabled={full}>
             Add element
           </Button>
         </Menu.Target>
@@ -71,6 +72,11 @@ export function ElementList({ slide }: { slide: Slide }) {
           })}
         </Menu.Dropdown>
       </Menu>
+      {full && (
+        <Text size="sm" c="dimmed">
+          A card holds up to {MAX_ELEMENTS} elements.
+        </Text>
+      )}
     </Stack>
   )
 }

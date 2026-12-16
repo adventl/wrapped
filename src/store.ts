@@ -1,7 +1,7 @@
 import { temporal } from 'zundo'
 import { create } from 'zustand'
 import { sampleProject } from './model/sample'
-import type { Element, Music, Project, SizeId, Slide } from './model/schema'
+import { MAX_ELEMENTS, type Element, type Music, type Project, type SizeId, type Slide } from './model/schema'
 import { NEW_ELEMENT, newId, TEMPLATES, type TemplateId } from './model/templates'
 import { autoKeyframe } from './render/keyframes'
 import { slideSpans } from './render/timeline'
@@ -147,6 +147,7 @@ export const useStory = create<StoryState>()(
         ownStep(() =>
           set((s) => {
             const slide = s.project.slides[s.selected]
+            if (slide.elements.length >= MAX_ELEMENTS) return s
             const el = NEW_ELEMENT[type]()
             return { ...withElements(s, slide.id, (els) => [...els, el]), selectedElement: el.id }
           }),

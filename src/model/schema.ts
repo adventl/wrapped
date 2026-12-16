@@ -31,8 +31,8 @@ export type Keyframe = z.infer<typeof Keyframe>
 /**
  * What every element has. Its position is where its anchor sits, as fractions of
  * the safe area (0 = left or top edge, 1 = right or bottom edge), so it carries
- * over to the other sizes. The anchor is the element's centre, except that a
- * Text element's anchor is its left edge or right edge when aligned that way.
+ * over to the other sizes. The anchor is the element's centre. A Text element's
+ * box is its wrap width wide, and its lines are aligned inside that box.
  */
 const Placed = {
   id: z.string(),
@@ -135,6 +135,9 @@ export const Music = z.object({
 export type Music = z.infer<typeof Music>
 
 /** Bump when the shape changes, and add a step to model/migrations.ts. */
+/** Most elements one card can hold. */
+export const MAX_ELEMENTS = 10
+
 export const SCHEMA_VERSION = 5
 
 export const Project = z.object({
