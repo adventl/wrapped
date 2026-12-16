@@ -6,7 +6,7 @@ import { useStory } from '../store'
 import { PanelTitle } from './PanelTitle'
 import { SlideStrip } from './SlideStrip'
 
-/** The first column, Cards: every card in story order, with a minibar to add, duplicate and delete. */
+/** The first column, the card list: every card in story order, with a minibar to add, duplicate and delete. */
 export function Timeline() {
   const s = useStory(
     useShallow((s) => ({
@@ -23,7 +23,7 @@ export function Timeline() {
 
   return (
     <Card component="section" withBorder radius="md" className="panel timeline" aria-labelledby="timeline-heading">
-      <PanelTitle id="timeline-heading">Cards</PanelTitle>
+      <PanelTitle id="timeline-heading">Card list</PanelTitle>
       <SlideStrip slides={s.slides} selected={s.selected} onSelect={s.select} onMove={s.moveSlide} />
       <Divider />
       <Group gap="xs" role="toolbar" aria-label="Cards">

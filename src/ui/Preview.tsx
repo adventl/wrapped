@@ -126,7 +126,7 @@ export function Preview() {
     <Card component="section" withBorder radius="md" className="panel card-preview" aria-labelledby="card-preview-heading">
       <ScrollArea className="panel-scroll" offsetScrollbars="present">
         <Stack>
-          <PanelTitle id="card-preview-heading">Card Preview</PanelTitle>
+          <PanelTitle id="card-preview-heading">Preview</PanelTitle>
           <Center>
             <div className="stage" style={{ aspectRatio: `${width} / ${height}`, '--ratio': width / height } as CSSProperties}>
               <canvas
