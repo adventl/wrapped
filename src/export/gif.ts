@@ -23,7 +23,7 @@ export async function exportGif(clip: Clip, width: number, { onProgress, signal 
   const times = frameTimes(clip, GIF_FPS)
   for (let i = 0; i < times.length; i++) {
     signal.throwIfAborted()
-    renderFrame(ctx, clip.project, clip.theme, times[i], clip.render)
+    renderFrame(ctx, clip.project, times[i], clip.render)
     smallCtx.drawImage(canvas, 0, 0, small.width, small.height)
     const { data } = smallCtx.getImageData(0, 0, small.width, small.height)
     const palette = quantize(data, 256)

@@ -1,30 +1,36 @@
 import { temporal } from 'zundo'
 import { create } from 'zustand'
-import { newId, sampleProject } from './model/sample'
-import type { Intro, Music, Outro, Project, SizeId, Slide } from './model/schema'
+import { sampleProject } from './model/sample'
+import type { Element, Music, Project, SizeId, Slide } from './model/schema'
+import { newId, textElement, TEMPLATES, type TemplateId } from './model/templates'
 import { slideSpans } from './render/timeline'
-import { slideTypes } from './slides/registry'
 
 interface StoryState {
   project: Project
   selected: number
+  /** Id of the element whose settings are open, on the selected slide; null shows the element list. */
+  selectedElement: string | null
   /** Preview playhead, in seconds from the start of the story. */
   t: number
   /** Selects a slide and moves the playhead to its start. */
   select: (index: number) => void
+  selectElement: (id: string | null) => void
   seek: (t: number) => void
   setProject: (project: Project) => void
   setSize: (size: SizeId) => void
-  setTheme: (themeId: string) => void
-  setIntro: (patch: Partial<Intro>) => void
-  setOutro: (patch: Partial<Outro>) => void
   setMusic: (music: Music | null) => void
   /** Updates a slide by id. A function patch is applied to the slide as it is now, for changes that finish later. */
   updateSlide: (id: string, patch: Partial<Slide> | ((slide: Slide) => Partial<Slide>)) => void
-  addSlide: (type: Slide['type']) => void
+  addSlide: (template: TemplateId) => void
   duplicateSlide: (index: number) => void
   deleteSlide: (index: number) => void
   moveSlide: (from: number, to: number) => void
+  /** Adds a Text element to the selected slide, on top, and opens its settings. */
+  addText: () => void
+  updateElement: (slideId: string, id: string, patch: Partial<Element>) => void
+  deleteElement: (slideId: string, id: string) => void
+  /** Moves an element up or down the list (later elements are drawn on top). */
+  moveElement: (slideId: string, from: number, to: number) => void
 }
 
 /** Changes closer together than this are undone as one step, so typing a word is one undo. */
@@ -58,7 +64,17 @@ function slideStart(project: Project, index: number): number {
 
 function withSlides(s: StoryState, slides: Slide[], selected: number): Partial<StoryState> {
   const project = { ...s.project, slides }
-  return { project, selected, t: slideStart(project, selected) }
+  return { project, selected, selectedElement: null, t: slideStart(project, selected) }
+}
+
+/** The project with one slide's elements changed. */
+function withElements(s: StoryState, slideId: string, change: (elements: Element[]) => Element[]): Partial<StoryState> {
+  return {
+    project: {
+      ...s.project,
+      slides: s.project.slides.map((slide) => (slide.id === slideId ? { ...slide, elements: change(slide.elements) } : slide)),
+    },
+  }
 }
 
 export const useStory = create<StoryState>()(
@@ -66,14 +82,13 @@ export const useStory = create<StoryState>()(
     (set) => ({
       project: sampleProject(),
       selected: 0,
+      selectedElement: null,
       t: 0,
-      select: (selected) => set((s) => ({ selected, t: slideStart(s.project, selected) })),
+      select: (selected) => set((s) => ({ selected, selectedElement: null, t: slideStart(s.project, selected) })),
+      selectElement: (selectedElement) => set({ selectedElement }),
       seek: (t) => set({ t }),
-      setProject: (project) => ownStep(() => set({ project, selected: 0, t: 0 })),
+      setProject: (project) => ownStep(() => set({ project, selected: 0, selectedElement: null, t: 0 })),
       setSize: (size) => set((s) => ({ project: { ...s.project, size } })),
-      setTheme: (themeId) => set((s) => ({ project: { ...s.project, themeId } })),
-      setIntro: (patch) => set((s) => ({ project: { ...s.project, intro: { ...s.project.intro, ...patch } } })),
-      setOutro: (patch) => set((s) => ({ project: { ...s.project, outro: { ...s.project.outro, ...patch } } })),
       setMusic: (music) => set((s) => ({ project: { ...s.project, music } })),
       updateSlide: (id, patch) =>
         set((s) => ({
@@ -84,11 +99,11 @@ export const useStory = create<StoryState>()(
             ),
           },
         })),
-      addSlide: (type) =>
+      addSlide: (template) =>
         ownStep(() =>
           set((s) => {
             const slides = [...s.project.slides]
-            slides.splice(s.selected + 1, 0, slideTypes[type].create(newId()))
+            slides.splice(s.selected + 1, 0, TEMPLATES[template].create(s.project.size))
             return withSlides(s, slides, s.selected + 1)
           }),
         ),
@@ -96,7 +111,8 @@ export const useStory = create<StoryState>()(
         ownStep(() =>
           set((s) => {
             const slides = [...s.project.slides]
-            slides.splice(index + 1, 0, { ...structuredClone(slides[index]), id: newId() })
+            const copy = structuredClone(slides[index])
+            slides.splice(index + 1, 0, { ...copy, id: newId(), elements: copy.elements.map((el) => ({ ...el, id: newId() })) })
             return withSlides(s, slides, index + 1)
           }),
         ),
@@ -117,6 +133,35 @@ export const useStory = create<StoryState>()(
             slides.splice(to, 0, moved)
             return withSlides(s, slides, to)
           }),
+        ),
+      addText: () =>
+        ownStep(() =>
+          set((s) => {
+            const slide = s.project.slides[s.selected]
+            const el = textElement()
+            return { ...withElements(s, slide.id, (els) => [...els, el]), selectedElement: el.id }
+          }),
+        ),
+      updateElement: (slideId, id, patch) =>
+        set((s) => withElements(s, slideId, (els) => els.map((el) => (el.id === id ? ({ ...el, ...patch } as Element) : el)))),
+      deleteElement: (slideId, id) =>
+        ownStep(() =>
+          set((s) => ({
+            ...withElements(s, slideId, (els) => els.filter((el) => el.id !== id)),
+            selectedElement: s.selectedElement === id ? null : s.selectedElement,
+          })),
+        ),
+      moveElement: (slideId, from, to) =>
+        ownStep(() =>
+          set((s) =>
+            withElements(s, slideId, (els) => {
+              if (to < 0 || to >= els.length || from === to) return els
+              const next = [...els]
+              const [moved] = next.splice(from, 1)
+              next.splice(to, 0, moved)
+              return next
+            }),
+          ),
         ),
     }),
     {

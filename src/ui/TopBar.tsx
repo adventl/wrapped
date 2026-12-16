@@ -9,7 +9,6 @@ import { blankProject, sampleProject } from '../model/sample'
 import { SIZES, type SizeId } from '../model/schema'
 import { decodeProjectFile, encodeProjectFile, PROJECT_EXTENSION } from '../persist/projectFile'
 import { redo, undo, useStory } from '../store'
-import { themes } from '../themes'
 import { ExportPanel } from './ExportPanel'
 
 function isTextField(el: EventTarget | null): boolean {
@@ -18,12 +17,10 @@ function isTextField(el: EventTarget | null): boolean {
 
 export function TopBar() {
   // Select only what this component uses, so playback ticks don't re-render it.
-  const { size, themeId, setSize, setTheme, setProject } = useStory(
+  const { size, setSize, setProject } = useStory(
     useShallow((s) => ({
       size: s.project.size,
-      themeId: s.project.themeId,
       setSize: s.setSize,
-      setTheme: s.setTheme,
       setProject: s.setProject,
     })),
   )
@@ -102,13 +99,6 @@ export function TopBar() {
         value={size}
         onChange={(id) => id && setSize(id)}
         data={Object.entries(SIZES).map(([id, s]) => ({ value: id as SizeId, label: `${id} · ${s.label}` }))}
-      />
-      <Select
-        label="Theme"
-        allowDeselect={false}
-        value={themeId}
-        onChange={(id) => id && setTheme(id)}
-        data={themes.map((t) => ({ value: t.id, label: t.name }))}
       />
       {fileError && (
         <Alert color="red" w="100%">

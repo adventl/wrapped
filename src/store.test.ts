@@ -19,8 +19,10 @@ describe('story store', () => {
     expect(useStory.getState().selected).toBe(1)
 
     duplicateSlide(0)
-    expect(ids()[1]).not.toBe(ids()[0])
-    expect(useStory.getState().project.slides[1]).toMatchObject({ metricName: 'Total views' })
+    const [original, copy] = useStory.getState().project.slides
+    expect(copy.id).not.toBe(original.id)
+    expect(copy.elements.map((el) => el.text)).toEqual(original.elements.map((el) => el.text))
+    expect(copy.elements[0].id).not.toBe(original.elements[0].id)
 
     const before = ids()
     moveSlide(0, 2)
@@ -76,23 +78,43 @@ describe('story store', () => {
   it('moves the playhead to the start of the selected slide', () => {
     useStory.getState().select(2)
     const { project, t } = useStory.getState()
-    expect(locate(project, t)).toMatchObject({ segment: { kind: 'slide', index: 2 }, local: 0 })
+    expect(locate(project, t)).toMatchObject({ span: { index: 2 }, local: 0 })
   })
 
   it('undoes a burst of typing as one step', () => {
-    const id = ids()[0]
-    const { updateSlide } = useStory.getState()
-    updateSlide(id, { metricName: 'a' })
-    updateSlide(id, { metricName: 'ab' })
+    const slide = useStory.getState().project.slides[0]
+    const el = slide.elements[0]
+    const { updateElement } = useStory.getState()
+    updateElement(slide.id, el.id, { text: 'a' })
+    updateElement(slide.id, el.id, { text: 'ab' })
     undo()
-    expect(useStory.getState().project.slides[0]).toMatchObject({ metricName: 'Total views' })
+    expect(useStory.getState().project.slides[0].elements[0]).toEqual(el)
   })
 
   it('updates a slide by id, applying a function patch to the slide as it is now', () => {
     const id = ids()[0]
     useStory.getState().moveSlide(0, 2)
-    useStory.getState().updateSlide(id, (slide) => ({ text: `${slide.type} moved` }))
-    expect(useStory.getState().project.slides[2]).toMatchObject({ id, text: 'metric moved' })
+    useStory.getState().updateSlide(id, (slide) => ({ duration: slide.duration + 1 }))
+    expect(useStory.getState().project.slides[2]).toMatchObject({ id, duration: 5 })
+  })
+
+  it('adds, reorders and deletes elements on the selected slide', () => {
+    const { addText, moveElement, deleteElement } = useStory.getState()
+    useStory.getState().select(1)
+    const slideId = ids()[1]
+    const before = useStory.getState().project.slides[1].elements.map((el) => el.id)
+    addText()
+    const after = useStory.getState().project.slides[1].elements.map((el) => el.id)
+    const added = after.at(-1)!
+    expect(after.slice(0, -1)).toEqual(before)
+    expect(useStory.getState().selectedElement).toBe(added)
+
+    moveElement(slideId, after.length - 1, 0)
+    expect(useStory.getState().project.slides[1].elements[0].id).toBe(added)
+
+    deleteElement(slideId, added)
+    expect(useStory.getState().project.slides[1].elements.map((el) => el.id)).toEqual(before)
+    expect(useStory.getState().selectedElement).toBeNull()
   })
 
   it('does not record selection or playhead changes', () => {

@@ -6,8 +6,7 @@ import { SIZES } from '../model/schema'
 import { renderFrame } from '../render/renderFrame'
 import { slideSpans } from '../render/timeline'
 import { useStory } from '../store'
-import { getTheme } from '../themes'
-import { useThemeFonts } from './useThemeFonts'
+import { useFonts } from './useFonts'
 
 /** Thumbnail width in canvas pixels; about twice its on-screen width, for sharp high-DPI screens. */
 const THUMB_WIDTH = 200
@@ -18,18 +17,9 @@ let fullSize: HTMLCanvasElement | null = null
 /** The slide's last frame (as the slide PNG export shows it), drawn small. */
 export function SlideThumb({ index }: { index: number }) {
   // Only what this thumbnail's pixels depend on, so editing one slide doesn't redraw every thumbnail.
-  // The intro shifts the slide's position, which varies its background.
-  const { slide, themeId, size, intro } = useStory(
-    useShallow((s) => ({
-      slide: s.project.slides[index],
-      themeId: s.project.themeId,
-      size: s.project.size,
-      intro: s.project.intro.enabled,
-    })),
-  )
+  const { slide, size } = useStory(useShallow((s) => ({ slide: s.project.slides[index], size: s.project.size })))
   const images = useAssets((s) => s.images)
-  const theme = getTheme(themeId)
-  const fontsReady = useThemeFonts(theme)
+  const fontsReady = useFonts([slide])
   const { width, height } = SIZES[size]
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
@@ -43,9 +33,9 @@ export function SlideThumb({ index }: { index: number }) {
       fullSize.width = width
       fullSize.height = height
     }
-    renderFrame(fullSize.getContext('2d')!, project, theme, span.end - 1 / FPS, { isolated: true, images })
+    renderFrame(fullSize.getContext('2d')!, project, span.end - 1 / FPS, { isolated: true, images })
     thumb.drawImage(fullSize, 0, 0, thumb.canvas.width, thumb.canvas.height)
-  }, [slide, intro, theme, index, width, height, images, fontsReady])
+  }, [slide, index, width, height, images, fontsReady])
 
   return (
     <canvas

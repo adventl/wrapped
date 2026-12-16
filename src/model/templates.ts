@@ -1,0 +1,111 @@
+import { SIZES, type Background, type SizeId, type Slide, type TextElement } from './schema'
+import { safeArea } from '../render/context'
+
+export function newId(): string {
+  return crypto.randomUUID()
+}
+
+/** A Text element with the usual settings, centred on the card. */
+export function textElement(fields: Partial<TextElement> = {}): TextElement {
+  return {
+    id: newId(),
+    type: 'text',
+    text: 'Text',
+    x: 0.5,
+    y: 0.5,
+    size: 72,
+    font: 'figtree',
+    bold: true,
+    color: '#ffffff',
+    align: 'center',
+    width: 1,
+    start: 0,
+    ...fields,
+  }
+}
+
+/** Line height used to lay templates out; the renderer uses the same one. */
+export const LINE_HEIGHT = 1.15
+
+/**
+ * Stacks texts top to bottom, centred as a block in the safe area of `size`,
+ * with `gap` px between them. Templates are laid out for the story's current size.
+ */
+function stacked(size: SizeId, texts: (Partial<TextElement> & { size: number; lines?: number })[], gap: number): TextElement[] {
+  const safe = safeArea(size)
+  const areaH = SIZES[size].height - safe.top - safe.bottom
+  const heights = texts.map((t) => t.size * LINE_HEIGHT * (t.lines ?? 1))
+  const blockH = heights.reduce((a, b) => a + b, 0) + gap * (texts.length - 1)
+  let y = (areaH - blockH) / 2
+  return texts.map(({ lines: _lines, ...t }, i) => {
+    const el = textElement({ ...t, y: (y + heights[i] / 2) / areaH })
+    y += heights[i] + gap
+    return el
+  })
+}
+
+export interface MetricContent {
+  label: string
+  value: string
+  name: string
+  text: string
+}
+
+// The looks templates start from, from the former themes.
+const BOLD: Background = { colors: ['#ff3d77', '#7a1fff'], angle: 155 }
+const SUNSET: Background = { colors: ['#ffb35c', '#f24e8a', '#9f34c9', '#4d3fd4'], angle: 200 }
+const DARK: Background = { colors: ['#101014'], angle: 180 }
+const ACCENT = '#fff35c'
+const MUTED = '#ffffffd1'
+
+/** A big number with a kicker above it, its name below, and a line of text. */
+export function metricCard(size: SizeId, c: MetricContent): Slide {
+  const left = { x: 0, align: 'left' as const }
+  return {
+    id: newId(),
+    duration: 4,
+    background: BOLD,
+    elements: stacked(
+      size,
+      [
+        { ...left, text: c.label.toUpperCase(), size: 40, font: 'inter' as const, color: ACCENT, start: 0.1 },
+        { ...left, text: c.value, size: 260, font: 'archivo' as const, start: 0.25 },
+        { ...left, text: c.name, size: 72, start: 0.35 },
+        { ...left, text: c.text, size: 44, bold: false, color: MUTED, start: 1.5, lines: 2 },
+      ].filter((t) => t.text),
+      24,
+    ),
+  }
+}
+
+/** A title, then one row per item (label left, value right), revealed from last place to #1. */
+export function rankingCard(size: SizeId, title: string, items: [label: string, value: string][]): Slide {
+  const rows = items.flatMap(([label, value], i) => {
+    const start = 0.5 + (items.length - 1 - i) * 0.5
+    const color = i === 0 ? '#fff1a8' : '#ffffff'
+    return [
+      { text: `${i + 1}  ${label}`, x: 0, align: 'left' as const, size: 56, color, start },
+      { text: value, x: 1, align: 'right' as const, size: 56, bold: false, color, start },
+    ]
+  })
+  // Lay out the title and one entry per row, then give each row's value the label's height.
+  const laid = stacked(size, [{ text: title, size: 80, start: 0.1 }, ...rows.filter((_, i) => i % 2 === 0)], 32)
+  const [titleEl, ...labels] = laid
+  const elements = [titleEl, ...labels.flatMap((label, i) => [label, textElement({ ...rows[i * 2 + 1], y: label.y })])]
+  return { id: newId(), duration: 5, background: SUNSET, elements }
+}
+
+/** The cards a user can add: each brings its layout and its look. */
+export const TEMPLATES = {
+  blank: { label: 'Blank card', create: (_size: SizeId): Slide => ({ id: newId(), duration: 4, background: DARK, elements: [] }) },
+  metric: {
+    label: 'Metric',
+    create: (size: SizeId) => metricCard(size, { label: 'Your year in views', value: '1.2M', name: 'Total views', text: 'Your posts were seen more than ever this year.' }),
+  },
+  ranking: {
+    label: 'Ranking',
+    create: (size: SizeId) => rankingCard(size, 'Your top hashtags', [['#travel', '412'], ['#coffee', '287'], ['#sunset', '230']]),
+  },
+}
+
+export type TemplateId = keyof typeof TEMPLATES

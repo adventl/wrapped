@@ -1,4 +1,4 @@
-import type { Ctx } from '../slides/types'
+import type { Ctx } from './context'
 
 export function roundedRect(ctx: Ctx, x: number, y: number, w: number, h: number, r: number): void {
   ctx.beginPath()
