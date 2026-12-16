@@ -2,7 +2,7 @@ import { Project, SCHEMA_VERSION } from './schema'
 
 /**
  * Checks a project from storage or a file. Throws a readable error if it's not valid.
- * Projects from before the element-based editor (schema 3 and older) can't be opened.
+ * Projects from before keyframes (schema 4 and older) can’t be opened.
  */
 export function loadProject(data: unknown): Project {
   if (typeof data !== 'object' || data === null) throw new Error('This is not a project.')
