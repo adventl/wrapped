@@ -1,4 +1,4 @@
-import { SIZES, type Background, type SizeId, type Slide, type TextElement } from './schema'
+import { SIZES, type Background, type Element, type IconElement, type ImageElement, type SizeId, type Slide, type TextElement } from './schema'
 import { safeArea } from '../render/context'
 
 export function newId(): string {
@@ -22,6 +22,23 @@ export function textElement(fields: Partial<TextElement> = {}): TextElement {
     start: 0,
     ...fields,
   }
+}
+
+/** An empty image box, centred, half the card wide. */
+export function imageElement(fields: Partial<ImageElement> = {}): ImageElement {
+  return { id: newId(), type: 'image', assetId: null, x: 0.5, y: 0.5, start: 0, width: 0.5, radius: 24, ...fields }
+}
+
+/** A white star icon, centred. */
+export function iconElement(fields: Partial<IconElement> = {}): IconElement {
+  return { id: newId(), type: 'icon', source: 'tabler', icon: 'star', x: 0.5, y: 0.5, start: 0, size: 160, color: '#ffffff', ...fields }
+}
+
+/** A new element of each type, as the "Add" menu creates it. */
+export const NEW_ELEMENT: Record<Element['type'], () => Element> = {
+  text: () => textElement(),
+  image: () => imageElement(),
+  icon: () => iconElement(),
 }
 
 /** Line height used to lay templates out; the renderer uses the same one. */

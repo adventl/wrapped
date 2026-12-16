@@ -2,5 +2,6 @@ import type { Project } from '../model/schema'
 
 /** Ids of every asset the project uses. */
 export function projectAssets(project: Project): string[] {
-  return project.music ? [project.music.assetId] : []
+  const images = project.slides.flatMap((s) => s.elements.flatMap((el) => (el.type === 'image' && el.assetId ? [el.assetId] : [])))
+  return [...images, ...(project.music ? [project.music.assetId] : [])]
 }

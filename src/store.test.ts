@@ -21,7 +21,8 @@ describe('story store', () => {
     duplicateSlide(0)
     const [original, copy] = useStory.getState().project.slides
     expect(copy.id).not.toBe(original.id)
-    expect(copy.elements.map((el) => el.text)).toEqual(original.elements.map((el) => el.text))
+    const withoutIds = (els: typeof copy.elements) => els.map((el) => ({ ...el, id: '' }))
+    expect(withoutIds(copy.elements)).toEqual(withoutIds(original.elements))
     expect(copy.elements[0].id).not.toBe(original.elements[0].id)
 
     const before = ids()
@@ -99,11 +100,11 @@ describe('story store', () => {
   })
 
   it('adds, reorders and deletes elements on the selected slide', () => {
-    const { addText, moveElement, deleteElement } = useStory.getState()
+    const { addElement, moveElement, deleteElement } = useStory.getState()
     useStory.getState().select(1)
     const slideId = ids()[1]
     const before = useStory.getState().project.slides[1].elements.map((el) => el.id)
-    addText()
+    addElement('icon')
     const after = useStory.getState().project.slides[1].elements.map((el) => el.id)
     const added = after.at(-1)!
     expect(after.slice(0, -1)).toEqual(before)

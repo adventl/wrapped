@@ -8,7 +8,7 @@ import { locate, slideSpans, storyDuration } from '../render/timeline'
 import { useAssets } from '../assets/assets'
 import { useStory } from '../store'
 import { PanelTitle } from './PanelTitle'
-import { useFonts } from './useFonts'
+import { useDrawReady } from './useDrawReady'
 import { useMusicPreview } from './useMusicPreview'
 
 interface Drag {
@@ -46,7 +46,7 @@ export function Preview() {
   const areaH = safeHeight(area)
   const [playing, setPlaying] = useState(false)
   const [loopSlide, setLoopSlide] = useState(false)
-  const fontsReady = useFonts(project.slides)
+  const fontsReady = useDrawReady(project.slides)
   // Music plays from the playhead, as in the story; looping one slide stays silent.
   useMusicPreview(playing && !loopSlide, project.music, total)
 

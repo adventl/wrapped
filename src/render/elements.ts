@@ -1,15 +1,21 @@
 import { FONTS } from '../model/fonts'
 import { LINE_HEIGHT } from '../model/templates'
-import type { Slide, TextElement } from '../model/schema'
+import type { Element, IconElement, ImageElement, Slide, TextElement } from '../model/schema'
 import { drawEntering, entranceTween, pausedTimeline } from './anim'
 import { safeHeight, safeWidth, type Ctx, type RenderContext } from './context'
 import { easings } from './easing'
+import { iconPaths, loadIcons, usesIcons } from './icons'
+import { drawImageBox } from './image'
 import { font, linesWidth, wrapText } from './text'
 
 /** Seconds an element takes to enter. */
 const ENTER_SECONDS = 0.5
 /** How every element enters, until text animations let each choose. */
 const ENTRANCE = 'rise'
+/** Fill of an image box with no image yet. */
+const PLACEHOLDER = 'rgba(255,255,255,0.3)'
+/** Emoji draw with the device's own emoji font. */
+const EMOJI_FONTS = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'
 
 export function textFont(el: Pick<TextElement, 'font' | 'bold' | 'size'>): string {
   const f = FONTS[el.font]
@@ -18,51 +24,113 @@ export function textFont(el: Pick<TextElement, 'font' | 'bold' | 'size'>): strin
 
 /** Draws a card's elements at `t` seconds into it, in list order. */
 export function drawElements(ctx: Ctx, slide: Slide, t: number, rc: RenderContext): void {
-  for (const el of slide.elements) drawText(ctx, el, t, rc)
+  for (const el of slide.elements) {
+    if (el.type === 'text') drawText(ctx, el, t, rc)
+    else if (el.type === 'image') drawImage(ctx, el, t, rc)
+    else drawIcon(ctx, el, t, rc)
+  }
 }
 
 /**
- * The anchor (see TextElement) is kept within one card's width and height of
- * the card, so an element can wait off the card but never get lost.
+ * The anchor is kept within one card's width and height of the card, so an
+ * element can wait off the card but never get lost.
  */
 function clampAnchor(v: number, size: number): number {
   return Math.min(Math.max(v, -size), 2 * size)
 }
 
-function drawText(ctx: Ctx, el: TextElement, t: number, rc: RenderContext): void {
+/**
+ * Works out where a w × h element goes, records it for the preview's hit-testing,
+ * and draws it entering. `draw` gets the box's top-left corner and its anchor's x.
+ */
+function placed(
+  ctx: Ctx,
+  el: Element,
+  t: number,
+  rc: RenderContext,
+  w: number,
+  h: number,
+  align: TextElement['align'],
+  draw: (left: number, top: number, ax: number) => void,
+): void {
   const { safe, width: W, height: H } = rc
-  const enter = { k: 0 }
-  pausedTimeline(easings.easeOutQuart).add(enter, entranceTween(ENTRANCE, ENTER_SECONDS), el.start).seek(t)
-
-  ctx.font = textFont(el)
-  const lines = wrapText(ctx, el.text || 'Text', el.width * safeWidth(rc))
-  const lineH = el.size * LINE_HEIGHT
-  const w = linesWidth(ctx, lines)
-  const h = lines.length * lineH
   const ax = clampAnchor(safe.left + el.x * safeWidth(rc), W)
   const ay = clampAnchor(safe.top + el.y * safeHeight(rc), H)
-  const left = el.align === 'left' ? ax : el.align === 'center' ? ax - w / 2 : ax - w
+  const left = align === 'left' ? ax : align === 'center' ? ax - w / 2 : ax - w
   const top = ay - h / 2
   rc.hits?.push({ id: el.id, x: left, y: top, w, h, anchor: { x: (ax - safe.left) / safeWidth(rc), y: (ay - safe.top) / safeHeight(rc) } })
 
+  const enter = { k: 0 }
+  pausedTimeline(easings.easeOutQuart).add(enter, entranceTween(ENTRANCE, ENTER_SECONDS), el.start).seek(t)
+  drawEntering(ctx, ENTRANCE, enter.k, left + w / 2, ay, () => draw(left, top, ax))
+}
+
+function drawText(ctx: Ctx, el: TextElement, t: number, rc: RenderContext): void {
+  ctx.font = textFont(el)
+  const lines = wrapText(ctx, el.text || 'Text', el.width * safeWidth(rc))
+  const lineH = el.size * LINE_HEIGHT
+  ctx.save()
   ctx.textBaseline = 'top'
   ctx.textAlign = el.align
   ctx.fillStyle = el.color
-  ctx.save()
   // An empty text shows a faint placeholder, so it can still be found and dragged.
   if (!el.text) ctx.globalAlpha *= 0.45
-  drawEntering(ctx, ENTRANCE, enter.k, left + w / 2, ay, () => {
+  placed(ctx, el, t, rc, linesWidth(ctx, lines), lines.length * lineH, el.align, (_, top, ax) => {
     lines.forEach((line, i) => ctx.fillText(line, ax, top + i * lineH))
   })
   ctx.restore()
 }
 
-/** The fonts the slides' text uses, as CSS fonts, without repeats. Canvas text needs them loaded first. */
-export function usedFonts(slides: Slide[]): string[] {
-  return [...new Set(slides.flatMap((s) => s.elements.map((el) => textFont({ ...el, size: 100 }))))]
+function drawImage(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext): void {
+  const img = el.assetId ? rc.images[el.assetId] : undefined
+  const w = el.width * safeWidth(rc)
+  // Without an image yet, a square placeholder.
+  const h = img ? (w * img.height) / img.width : w
+  placed(ctx, el, t, rc, w, h, 'center', (left, top) => drawImageBox(ctx, img, left, top, w, h, el.radius, PLACEHOLDER))
 }
 
-/** Loads fonts from usedFonts. Font files download only here, so unused fonts cost nothing. */
-export async function loadFonts(fonts: string[]): Promise<void> {
-  await Promise.all(fonts.map((f) => document.fonts.load(f)))
+function drawIcon(ctx: Ctx, el: IconElement, t: number, rc: RenderContext): void {
+  const s = el.size
+  ctx.save()
+  if (el.source === 'emoji') {
+    ctx.font = `${Math.round(s)}px ${EMOJI_FONTS}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    placed(ctx, el, t, rc, s, s, 'center', (left, top) => ctx.fillText(el.icon, left + s / 2, top + s / 2))
+  } else {
+    const icon = iconPaths(el.icon)
+    // Tabler icons are 2 px lines on a 24 px grid.
+    ctx.strokeStyle = el.color
+    ctx.lineWidth = 2
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    placed(ctx, el, t, rc, s, s, 'center', (left, top) => {
+      ctx.translate(left, top)
+      ctx.scale(s / 24, s / 24)
+      icon?.forEach((p) => ctx.stroke(p))
+    })
+  }
+  ctx.restore()
+}
+
+/** The fonts the slides' text uses, as CSS fonts, without repeats. */
+export function usedFonts(slides: Slide[]): string[] {
+  const texts = slides.flatMap((s) => s.elements.filter((el) => el.type === 'text'))
+  return [...new Set(texts.map((el) => textFont({ ...el, size: 100 })))]
+}
+
+const ICONS = 'icons'
+
+/**
+ * What the slides need loaded before they can be drawn: their fonts, and the
+ * icon set if they use an icon. A string, so it's cheap to compare.
+ */
+export function drawNeeds(slides: Slide[]): string {
+  return [...usedFonts(slides), ...(usesIcons(slides) ? [ICONS] : [])].join('\n')
+}
+
+/** Loads what drawNeeds names. Files download only here, so unused fonts and icons cost nothing. */
+export async function prepareToDraw(needs: string): Promise<void> {
+  const parts = needs ? needs.split('\n') : []
+  await Promise.all(parts.map((p) => (p === ICONS ? loadIcons() : document.fonts.load(p))))
 }
