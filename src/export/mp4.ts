@@ -29,7 +29,7 @@ export async function exportMp4(clip: Clip, { onProgress, signal }: JobControl):
     if (audio && clip.audio) await audio.add(clip.audio)
     for (let i = 0; i < times.length; i++) {
       signal.throwIfAborted()
-      renderFrame(ctx, clip.project, clip.theme, times[i], clip.render)
+      renderFrame(ctx, clip.project, times[i], clip.render)
       await video.add(i / FPS, 1 / FPS)
       onProgress(i + 1, times.length)
       if (i % 5 === 0) await yieldToUi()

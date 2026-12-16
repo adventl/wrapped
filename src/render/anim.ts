@@ -1,6 +1,5 @@
 import { createTimeline, engine } from 'animejs'
-import type { Theme } from '../themes/schema'
-import type { Ctx } from '../slides/types'
+import type { Ctx } from './context'
 import { clamp01 } from './easing'
 
 // The renderer counts time in seconds, so anime.js does too.
@@ -15,12 +14,12 @@ export function pausedTimeline(ease: (x: number) => number) {
   return createTimeline({ autoplay: false, defaults: { ease } })
 }
 
-type Entrance = Theme['motion']['entrance']
+export type Entrance = 'rise' | 'slide' | 'pop'
 
 /**
- * How text and items enter, per theme. Each moves from (dx, dy) px away and from
- * `scale` towards full size, with its own anime.js ease; back and elastic eases
- * overshoot, which gives the bounce. Without an ease, the theme's easing is used.
+ * How elements enter. Each moves from (dx, dy) px away and from `scale` towards
+ * full size, with its own anime.js ease; back eases overshoot, which gives the
+ * bounce. Without an ease, the timeline's default easing is used.
  */
 const ENTRANCES: Record<Entrance, { dx: number; dy: number; scale: number; ease?: string }> = {
   rise: { dx: 0, dy: 30, scale: 1 },

@@ -1,0 +1,18 @@
+/*
+ * Maplestory, by NEXON Korea Corporation (© NEXON Korea Corporation). Free to use,
+ * embed and redistribute under Nexon's font licence, which forbids modifying the
+ * files: they are the original OTFs, unchanged. See src/assets/fonts/maplestory/NOTICE.
+ */
+@font-face {
+  font-family: 'Maplestory';
+  src: url('./assets/fonts/maplestory/Maplestory_OTF_Light.otf') format('opentype');
+  font-weight: 300;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Maplestory';
+  src: url('./assets/fonts/maplestory/Maplestory_OTF_Bold.otf') format('opentype');
+  font-weight: 700;
+  font-display: swap;
+}

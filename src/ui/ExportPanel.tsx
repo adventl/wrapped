@@ -9,7 +9,7 @@ import { canEncodeAac, canExportMp4 } from '../export/support'
 import type { Project } from '../model/schema'
 import { slideSpans } from '../render/timeline'
 import { useStory } from '../store'
-import { getTheme, loadThemeFonts } from '../themes'
+import { loadFonts, usedFonts } from '../render/elements'
 import { timeLeft, useExportJob, type ExportResult, type JobState } from './useExportJob'
 
 /** The last frame of a slide, one video frame before the next slide starts. */
@@ -26,7 +26,6 @@ async function withMusic(clip: Clip, project: Project, aac: Support): Promise<Cl
 
 export function ExportPanel() {
   const { project, selected } = useStory(useShallow((s) => ({ project: s.project, selected: s.selected })))
-  const theme = getTheme(project.themeId)
   const sizeTag = project.size.replace(':', 'x')
   const span = slideSpans(project)[selected]
   const { job, error, result, run, cancel } = useExportJob()
@@ -50,29 +49,29 @@ export function ExportPanel() {
   const busy = job !== null
   const n = selected + 1
   const images = () => useAssets.getState().images
-  const slideClips = () => project.slides.map((_, i) => slideClip(project, theme, i, images()))
+  const slideClips = () => project.slides.map((_, i) => slideClip(project, i, images()))
 
   // The encoders are loaded on first use, to keep the first page load small.
   const exportStory = () =>
     run('Exporting the story as MP4', async (control) => {
-      await loadThemeFonts(theme)
+      await loadFonts(usedFonts(project.slides))
       const { exportMp4 } = await import('../export/mp4')
-      const clip = await withMusic(storyClip(project, theme, images()), project, aac)
+      const clip = await withMusic(storyClip(project, images()), project, aac)
       return { blob: await exportMp4(clip, control), filename: `story-${sizeTag}.mp4` }
     })
 
   const exportSlide = () =>
     run(`Exporting slide ${n} as MP4`, async (control) => {
-      await loadThemeFonts(theme)
+      await loadFonts(usedFonts(project.slides))
       const { exportMp4 } = await import('../export/mp4')
-      const clip = slideClip(project, theme, selected, images())
+      const clip = slideClip(project, selected, images())
       const blob = await exportMp4(slideMusic ? await withMusic(clip, project, aac) : clip, control)
       return { blob, filename: `slide-${n}-${sizeTag}.mp4` }
     })
 
   const exportAllSlides = () =>
     run(`Exporting ${project.slides.length} slides as MP4s`, async (control) => {
-      await loadThemeFonts(theme)
+      await loadFonts(usedFonts(project.slides))
       const { exportSlidesZip } = await import('../export/slidesZip')
       const clips = slideMusic ? await Promise.all(slideClips().map((c) => withMusic(c, project, aac))) : slideClips()
       return { blob: await exportSlidesZip(clips, control), filename: `slides-${sizeTag}.zip` }
@@ -80,16 +79,16 @@ export function ExportPanel() {
 
   const exportGif = () =>
     run(`Exporting slide ${n} as GIF`, async (control) => {
-      await loadThemeFonts(theme)
+      await loadFonts(usedFonts(project.slides))
       const { exportGif } = await import('../export/gif')
-      const blob = await exportGif(slideClip(project, theme, selected, images()), gifWidth, control)
+      const blob = await exportGif(slideClip(project, selected, images()), gifWidth, control)
       return { blob, filename: `slide-${n}-${gifWidth}px.gif` }
     })
 
   const exportFrame = (t: number, filename: string) =>
     run('Exporting PNG', async () => {
-      await loadThemeFonts(theme)
-      return { blob: await renderPng(project, theme, t, { isolated: true, images: images() }), filename }
+      await loadFonts(usedFonts(project.slides))
+      return { blob: await renderPng(project, t, { isolated: true, images: images() }), filename }
     })
 
   const mp4Off = busy || mp4 !== 'yes'

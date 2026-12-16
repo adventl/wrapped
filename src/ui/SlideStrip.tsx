@@ -14,7 +14,6 @@ import { Button, ScrollArea, Text } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import type { KeyboardEvent } from 'react'
 import type { Slide } from '../model/schema'
-import { slideModule } from '../slides/registry'
 import { SlideThumb } from './SlideThumb'
 
 interface Props {
@@ -62,7 +61,7 @@ export function SlideStrip({ slides, selected, onSelect, onMove }: Props) {
     >
       <SortableContext items={slides.map((s) => s.id)} strategy={rectSortingStrategy}>
         <ScrollArea className="slide-scroll" scrollbars={column ? 'y' : 'x'} offsetScrollbars="present">
-          <ol className="slide-strip" aria-label="Slides">
+          <ol className="slide-strip" aria-label="Cards">
             {slides.map((s, i) => (
               <StripItem
                 key={s.id}
@@ -90,8 +89,7 @@ interface ItemProps {
 
 function StripItem({ slide, index, active, onSelect, onMove }: ItemProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: slide.id })
-  const module = slideModule(slide)
-  const missing = module.missingFields(slide)
+  const name = slide.elements.find((el) => el.text.trim())?.text.trim() ?? 'Blank'
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (!e.altKey) return
@@ -114,19 +112,14 @@ function StripItem({ slide, index, active, onSelect, onMove }: ItemProps) {
         styles={{ label: { flexDirection: 'column', gap: 6 } }}
         aria-current={active ? 'true' : undefined}
         onClick={onSelect}
-        title={missing.length ? `Missing: ${missing.join(', ')}` : REORDER_HINT}
+        title={REORDER_HINT}
         {...attributes}
         {...listeners}
         onKeyDown={onKeyDown}
       >
         <SlideThumb index={index} />
-        <Text component="span" size="sm">
-          {index + 1} · {module.label}
-          {missing.length > 0 && (
-            <Text component="span" c="yellow" aria-label="has missing fields">
-              {' '}⚠
-            </Text>
-          )}
+        <Text component="span" size="sm" truncate maw="100%">
+          {index + 1} · {name}
         </Text>
       </Button>
     </li>

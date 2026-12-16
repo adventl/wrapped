@@ -2,7 +2,6 @@ import type { Project } from '../model/schema'
 import type { Images } from '../render/context'
 import type { RenderOptions } from '../render/renderFrame'
 import { slideSpans, storyDuration } from '../render/timeline'
-import type { Theme } from '../themes/schema'
 
 /**
  * Video exports run at a fixed frame rate, independent of how fast the device
@@ -17,7 +16,6 @@ export const GIF_WIDTHS = [540, 1080] as const
 /** A stretch of the story to export: [start, end) in story seconds. */
 export interface Clip {
   project: Project
-  theme: Theme
   start: number
   end: number
   render: RenderOptions
@@ -25,14 +23,14 @@ export interface Clip {
   audio?: AudioBuffer
 }
 
-export function storyClip(project: Project, theme: Theme, images: Images = {}): Clip {
-  return { project, theme, start: 0, end: storyDuration(project), render: { images } }
+export function storyClip(project: Project, images: Images = {}): Clip {
+  return { project, start: 0, end: storyDuration(project), render: { images } }
 }
 
 /** One slide on its own, with no cross-fade from the slide before it. */
-export function slideClip(project: Project, theme: Theme, index: number, images: Images = {}): Clip {
+export function slideClip(project: Project, index: number, images: Images = {}): Clip {
   const span = slideSpans(project)[index]
-  return { project, theme, start: span.start, end: span.end, render: { isolated: true, images } }
+  return { project, start: span.start, end: span.end, render: { isolated: true, images } }
 }
 
 export function clipDuration(clip: Clip): number {
