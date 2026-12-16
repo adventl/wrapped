@@ -7,7 +7,7 @@ import { BackgroundForm } from './BackgroundForm'
 import { ElementList } from './ElementList'
 import { MusicPanel } from './MusicPanel'
 import { PanelTitle } from './PanelTitle'
-import { TextForm } from './TextForm'
+import { ElementForm } from './ElementForm'
 
 /**
  * The third column: the selected card's elements, or the settings of the element
@@ -36,7 +36,7 @@ export function Configuration() {
               <Button variant="subtle" leftSection={<IconArrowLeft size={16} />} justify="start" onClick={() => s.selectElement(null)}>
                 Card {s.selected + 1} elements
               </Button>
-              <TextForm key={element.id} element={element} onChange={(patch) => s.updateElement(s.slide.id, element.id, patch)} />
+              <ElementForm key={element.id} element={element} onChange={(patch) => s.updateElement(s.slide.id, element.id, patch)} />
             </>
           )}
           {s.slide && !element && (

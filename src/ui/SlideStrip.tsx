@@ -89,7 +89,8 @@ interface ItemProps {
 
 function StripItem({ slide, index, active, onSelect, onMove }: ItemProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: slide.id })
-  const name = slide.elements.find((el) => el.text.trim())?.text.trim() ?? 'Blank'
+  // Named after its first text, if it has one.
+  const name = slide.elements.map((el) => (el.type === 'text' ? el.text.trim() : '')).find(Boolean) ?? 'Card'
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (!e.altKey) return

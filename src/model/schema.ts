@@ -10,17 +10,24 @@ export const SIZES = {
 export type SizeId = keyof typeof SIZES
 
 /**
- * A line or paragraph of text on a card. Its position is where its anchor sits,
- * as fractions of the safe area (0 = left or top edge, 1 = right or bottom edge),
- * so it carries over to the other sizes. The anchor is the middle of the text
- * block vertically, and its left edge, centre or right edge by `align`.
+ * What every element has. Its position is where its anchor sits, as fractions of
+ * the safe area (0 = left or top edge, 1 = right or bottom edge), so it carries
+ * over to the other sizes. The anchor is the element's centre, except that a
+ * Text element's anchor is its left edge or right edge when aligned that way.
  */
-export const TextElement = z.object({
+const Placed = {
   id: z.string(),
-  type: z.literal('text'),
-  text: z.string(),
   x: z.number(),
   y: z.number(),
+  /** Seconds into the card when the element enters. */
+  start: z.number().min(0),
+}
+
+/** A line or paragraph of text. */
+export const TextElement = z.object({
+  ...Placed,
+  type: z.literal('text'),
+  text: z.string(),
   /** Font size in px, at the 1080 px canvas width. */
   size: z.number().min(8).max(600),
   font: z.enum(FONT_IDS),
@@ -30,13 +37,37 @@ export const TextElement = z.object({
   align: z.enum(['left', 'center', 'right']),
   /** Lines wrap at this fraction of the safe area's width. */
   width: z.number().min(0.1).max(1),
-  /** Seconds into the card when the text enters. */
-  start: z.number().min(0),
 })
 export type TextElement = z.infer<typeof TextElement>
 
-// Image and Icon join this union.
-export const Element = z.discriminatedUnion('type', [TextElement])
+/** A photo from the user's device, at its own aspect ratio. */
+export const ImageElement = z.object({
+  ...Placed,
+  type: z.literal('image'),
+  /** Null until the user picks an image: a placeholder box is drawn. */
+  assetId: z.string().nullable(),
+  /** Fraction of the safe area's width. */
+  width: z.number().min(0.05).max(2),
+  /** Corner radius in px. */
+  radius: z.number().min(0),
+})
+export type ImageElement = z.infer<typeof ImageElement>
+
+/** A Tabler icon (by name), drawn as lines in one colour, or an emoji. */
+export const IconElement = z.object({
+  ...Placed,
+  type: z.literal('icon'),
+  source: z.enum(['tabler', 'emoji']),
+  /** The Tabler icon's name, or the emoji itself. */
+  icon: z.string(),
+  /** Height in px. */
+  size: z.number().min(8).max(1200),
+  /** Line colour of a Tabler icon; emoji keep their own colours. */
+  color: z.string().min(1),
+})
+export type IconElement = z.infer<typeof IconElement>
+
+export const Element = z.discriminatedUnion('type', [TextElement, ImageElement, IconElement])
 export type Element = z.infer<typeof Element>
 
 export const SLIDE_MIN_SECONDS = 1

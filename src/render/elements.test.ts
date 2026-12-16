@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { textElement } from '../model/templates'
+import { iconElement, imageElement, textElement } from '../model/templates'
+import type { Element } from '../model/schema'
 import { makeContext, type Ctx, type Hit } from './context'
 import { drawElements } from './elements'
 
@@ -13,17 +14,24 @@ function stubContext(): Ctx {
     translate: noop,
     scale: noop,
     fillText: noop,
+    stroke: noop,
+    beginPath: noop,
+    roundRect: noop,
+    clip: noop,
+    fillRect: noop,
     measureText: (s: string) => ({ width: s.length * 10 }),
   } as unknown as Ctx
 }
 
-function hitOf(fields: Parameters<typeof textElement>[0]): Hit {
+function hitOfElement(el: Element): Hit {
   const hits: Hit[] = []
   // 9:16 safe area: x 90 → 990 (900 wide), y 250 → 1580 (1330 high).
   const rc = makeContext('9:16', {}, hits)
-  drawElements(stubContext(), { id: 's', duration: 4, background: { colors: ['#000'], angle: 0 }, elements: [textElement(fields)] }, 1, rc)
+  drawElements(stubContext(), { id: 's', duration: 4, background: { colors: ['#000'], angle: 0 }, elements: [el] }, 1, rc)
   return hits[0]
 }
+
+const hitOf = (fields: Parameters<typeof textElement>[0]) => hitOfElement(textElement(fields))
 
 describe('drawing a Text element', () => {
   it('places its anchor as a fraction of the safe area', () => {
@@ -42,5 +50,15 @@ describe('drawing a Text element', () => {
     const hit = hitOf({ text: 'Hello', x: -5, align: 'left' })
     expect(hit.x).toBe(-1080)
     expect(hit.anchor.x).toBeCloseTo((-1080 - 90) / 900)
+  })
+})
+
+describe('drawing Image and Icon elements', () => {
+  it('centres an image box on its anchor; without an image it is square', () => {
+    expect(hitOfElement(imageElement({ width: 0.5 }))).toMatchObject({ x: 540 - 225, w: 450, h: 450, y: 915 - 225 })
+  })
+
+  it('centres an icon box of its size on its anchor', () => {
+    expect(hitOfElement(iconElement({ source: 'emoji', icon: '🔥', size: 100 }))).toMatchObject({ x: 490, y: 865, w: 100, h: 100 })
   })
 })

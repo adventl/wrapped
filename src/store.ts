@@ -2,7 +2,7 @@ import { temporal } from 'zundo'
 import { create } from 'zustand'
 import { sampleProject } from './model/sample'
 import type { Element, Music, Project, SizeId, Slide } from './model/schema'
-import { newId, textElement, TEMPLATES, type TemplateId } from './model/templates'
+import { NEW_ELEMENT, newId, TEMPLATES, type TemplateId } from './model/templates'
 import { slideSpans } from './render/timeline'
 
 interface StoryState {
@@ -25,8 +25,8 @@ interface StoryState {
   duplicateSlide: (index: number) => void
   deleteSlide: (index: number) => void
   moveSlide: (from: number, to: number) => void
-  /** Adds a Text element to the selected slide, on top, and opens its settings. */
-  addText: () => void
+  /** Adds an element to the selected slide, on top, and opens its settings. */
+  addElement: (type: Element['type']) => void
   updateElement: (slideId: string, id: string, patch: Partial<Element>) => void
   deleteElement: (slideId: string, id: string) => void
   /** Moves an element up or down the list (later elements are drawn on top). */
@@ -134,11 +134,11 @@ export const useStory = create<StoryState>()(
             return withSlides(s, slides, to)
           }),
         ),
-      addText: () =>
+      addElement: (type) =>
         ownStep(() =>
           set((s) => {
             const slide = s.project.slides[s.selected]
-            const el = textElement()
+            const el = NEW_ELEMENT[type]()
             return { ...withElements(s, slide.id, (els) => [...els, el]), selectedElement: el.id }
           }),
         ),

@@ -6,7 +6,7 @@ import { SIZES } from '../model/schema'
 import { renderFrame } from '../render/renderFrame'
 import { slideSpans } from '../render/timeline'
 import { useStory } from '../store'
-import { useFonts } from './useFonts'
+import { useDrawReady } from './useDrawReady'
 
 /** Thumbnail width in canvas pixels; about twice its on-screen width, for sharp high-DPI screens. */
 const THUMB_WIDTH = 200
@@ -19,7 +19,7 @@ export function SlideThumb({ index }: { index: number }) {
   // Only what this thumbnail's pixels depend on, so editing one slide doesn't redraw every thumbnail.
   const { slide, size } = useStory(useShallow((s) => ({ slide: s.project.slides[index], size: s.project.size })))
   const images = useAssets((s) => s.images)
-  const fontsReady = useFonts([slide])
+  const fontsReady = useDrawReady([slide])
   const { width, height } = SIZES[size]
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
