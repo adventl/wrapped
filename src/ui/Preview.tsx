@@ -23,7 +23,7 @@ interface Drag {
 
 /** The middle column: the canvas preview, with the player pinned to the bottom. */
 export function Preview() {
-  const { project, selected, t, seek } = useStory()
+  const { project, selected, selectedElement, t, seek } = useStory()
   const { width, height } = SIZES[project.size]
   const total = storyDuration(project)
   const span = slideSpans(project)[selected]
@@ -81,7 +81,17 @@ export function Preview() {
     const hits: Hit[] = []
     renderFrame(ctx, project, t, { images, isolated: atStart, hits })
     hitsRef.current = hits
-  }, [project, t, width, height, fontsReady, images, playing])
+    // The selected element's box, on the preview only.
+    const box = hits.find((h) => h.id === selectedElement)
+    if (box) {
+      ctx.save()
+      ctx.strokeStyle = '#4dabf7'
+      ctx.lineWidth = 6
+      ctx.setLineDash([16, 10])
+      ctx.strokeRect(box.x, box.y, box.w, box.h)
+      ctx.restore()
+    }
+  }, [project, t, width, height, fontsReady, images, playing, selectedElement])
 
   /** The pointer's position in canvas px. */
   const canvasPoint = (e: PointerEvent<HTMLCanvasElement>) => {

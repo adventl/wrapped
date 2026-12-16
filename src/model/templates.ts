@@ -80,7 +80,7 @@ const MUTED = '#ffffffd1'
 
 /** A big number with a kicker above it, its name below, and a line of text. */
 export function metricCard(size: SizeId, c: MetricContent): Slide {
-  const left = { x: 0, align: 'left' as const }
+  const left = { align: 'left' as const }
   return {
     id: newId(),
     duration: 4,
@@ -104,8 +104,9 @@ export function rankingCard(size: SizeId, title: string, items: [label: string, 
     const start = 0.5 + (items.length - 1 - i) * 0.5
     const color = i === 0 ? '#fff1a8' : '#ffffff'
     return [
-      { text: `${i + 1}  ${label}`, x: 0, align: 'left' as const, size: 56, color, start },
-      { text: value, x: 1, align: 'right' as const, size: 56, bold: false, color, start },
+      // Side by side, so each can still be picked and dragged on the preview.
+      { text: `${i + 1}  ${label}`, x: 0.35, width: 0.7, align: 'left' as const, size: 56, color, start },
+      { text: value, x: 0.85, width: 0.3, align: 'right' as const, size: 56, bold: false, color, start },
     ]
   })
   // Lay out the title and one entry per row, then give each row's value the label's height.

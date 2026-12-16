@@ -37,19 +37,29 @@ const hitOf = (fields: Parameters<typeof textElement>[0]) => hitOfElement(textEl
 describe('drawing a Text element', () => {
   it('places its anchor as a fraction of the safe area', () => {
     const size = 100
-    const hit = hitOf({ text: 'Hello', x: 0.5, y: 0.5, size, align: 'center' })
-    expect(hit).toMatchObject({ x: 540 - 25, w: 50, h: size * 1.15, anchor: { x: 0.5, y: 0.5 } })
+    const hit = hitOf({ text: 'Hello', x: 0.5, y: 0.5, size, width: 0.5 })
+    expect(hit).toMatchObject({ x: 540 - 225, w: 450, h: size * 1.15, anchor: { x: 0.5, y: 0.5 } })
     expect(hit.y + hit.h / 2).toBeCloseTo(250 + 665)
   })
 
-  it('aligns the box to the anchor', () => {
-    expect(hitOf({ text: 'Hello', x: 0, align: 'left' }).x).toBe(90)
-    expect(hitOf({ text: 'Hello', x: 1, align: 'right' }).x).toBe(990 - 50)
+  it('aligns its lines inside its box, which stays put', () => {
+    const lineX = (align: 'left' | 'center' | 'right') => {
+      const xs: number[] = []
+      const ctx = { ...stubContext(), fillText: (_: string, x: number) => xs.push(x) } as unknown as Ctx
+      const rc = makeContext('9:16', {}, [])
+      const el = textElement({ text: 'Hello', width: 0.5, align })
+      drawElements(ctx, { id: 's', duration: 4, background: { colors: ['#000'], angle: 0 }, elements: [el] }, 1, rc)
+      return xs[0]
+    }
+    // The box is 450 px wide, centred on 540.
+    expect(lineX('left')).toBe(315)
+    expect(lineX('center')).toBe(540 - 25)
+    expect(lineX('right')).toBe(765 - 50)
   })
 
   it('may sit off the card, but no more than one card away', () => {
-    const hit = hitOf({ text: 'Hello', x: -5, align: 'left' })
-    expect(hit.x).toBe(-1080)
+    const hit = hitOf({ text: 'Hello', x: -5, width: 0.5 })
+    expect(hit.x).toBe(-1080 - 225)
     expect(hit.anchor.x).toBeCloseTo((-1080 - 90) / 900)
   })
 })
