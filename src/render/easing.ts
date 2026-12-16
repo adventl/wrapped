@@ -11,3 +11,9 @@ export const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x)
 export function progress(t: number, start: number, dur: number): number {
   return dur <= 0 ? (t >= start ? 1 : 0) : clamp01((t - start) / dur)
 }
+
+/**
+ * Numbers counting toward a value: they race through most of the range, then
+ * slow down to land on the target (87.5% at 30% of the time).
+ */
+export const countEase = (x: number) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x))

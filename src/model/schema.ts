@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { FONT_IDS } from './fonts'
+import { TEXT_ANIMATION_IDS } from './textAnimations'
 
 export const SIZES = {
   '9:16': { width: 1080, height: 1920, label: 'Stories and Reels' },
@@ -37,6 +38,8 @@ export const TextElement = z.object({
   align: z.enum(['left', 'center', 'right']),
   /** Lines wrap at this fraction of the safe area's width. */
   width: z.number().min(0.1).max(1),
+  /** How the text enters (see render/textAnimations.ts). */
+  animation: z.enum(TEXT_ANIMATION_IDS),
 })
 export type TextElement = z.infer<typeof TextElement>
 

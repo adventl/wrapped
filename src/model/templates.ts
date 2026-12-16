@@ -20,6 +20,7 @@ export function textElement(fields: Partial<TextElement> = {}): TextElement {
     align: 'center',
     width: 1,
     start: 0,
+    animation: 'rise',
     ...fields,
   }
 }
@@ -86,7 +87,7 @@ export function metricCard(size: SizeId, c: MetricContent): Slide {
       size,
       [
         { ...left, text: c.label.toUpperCase(), size: 40, font: 'inter' as const, color: ACCENT, start: 0.1 },
-        { ...left, text: c.value, size: 260, font: 'archivo' as const, start: 0.25 },
+        { ...left, text: c.value, size: 260, font: 'archivo' as const, start: 0.25, animation: 'countUp' as const },
         { ...left, text: c.name, size: 72, start: 0.35 },
         { ...left, text: c.text, size: 44, bold: false, color: MUTED, start: 1.5, lines: 2 },
       ].filter((t) => t.text),
