@@ -6,11 +6,12 @@ import { safeHeight, safeWidth, type Ctx, type RenderContext } from './context'
 import { easings } from './easing'
 import { iconPaths, loadIcons, usesIcons } from './icons'
 import { drawImageBox } from './image'
+import { drawAnimatedText } from './textAnimations'
 import { font, linesWidth, wrapText } from './text'
 
 /** Seconds an element takes to enter. */
 const ENTER_SECONDS = 0.5
-/** How every element enters, until text animations let each choose. */
+/** How images, icons and texts with the "rise" animation enter. */
 const ENTRANCE = 'rise'
 /** Fill of an image box with no image yet. */
 const PLACEHOLDER = 'rgba(255,255,255,0.3)'
@@ -41,7 +42,8 @@ function clampAnchor(v: number, size: number): number {
 
 /**
  * Works out where a w × h element goes, records it for the preview's hit-testing,
- * and draws it entering. `draw` gets the box's top-left corner and its anchor's x.
+ * and draws it, entering with ENTRANCE unless it animates itself. `draw` gets the
+ * box's top-left corner.
  */
 function placed(
   ctx: Ctx,
@@ -51,7 +53,8 @@ function placed(
   w: number,
   h: number,
   align: TextElement['align'],
-  draw: (left: number, top: number, ax: number) => void,
+  draw: (left: number, top: number) => void,
+  animatesItself = false,
 ): void {
   const { safe, width: W, height: H } = rc
   const ax = clampAnchor(safe.left + el.x * safeWidth(rc), W)
@@ -60,24 +63,38 @@ function placed(
   const top = ay - h / 2
   rc.hits?.push({ id: el.id, x: left, y: top, w, h, anchor: { x: (ax - safe.left) / safeWidth(rc), y: (ay - safe.top) / safeHeight(rc) } })
 
+  if (animatesItself) {
+    draw(left, top)
+    return
+  }
   const enter = { k: 0 }
   pausedTimeline(easings.easeOutQuart).add(enter, entranceTween(ENTRANCE, ENTER_SECONDS), el.start).seek(t)
-  drawEntering(ctx, ENTRANCE, enter.k, left + w / 2, ay, () => draw(left, top, ax))
+  drawEntering(ctx, ENTRANCE, enter.k, left + w / 2, ay, () => draw(left, top))
 }
 
 function drawText(ctx: Ctx, el: TextElement, t: number, rc: RenderContext): void {
   ctx.font = textFont(el)
-  const lines = wrapText(ctx, el.text || 'Text', el.width * safeWidth(rc))
+  const wrapWidth = el.width * safeWidth(rc)
+  const lines = wrapText(ctx, el.text || 'Text', wrapWidth)
   const lineH = el.size * LINE_HEIGHT
+  const w = linesWidth(ctx, lines)
   ctx.save()
   ctx.textBaseline = 'top'
-  ctx.textAlign = el.align
   ctx.fillStyle = el.color
   // An empty text shows a faint placeholder, so it can still be found and dragged.
   if (!el.text) ctx.globalAlpha *= 0.45
-  placed(ctx, el, t, rc, linesWidth(ctx, lines), lines.length * lineH, el.align, (_, top, ax) => {
-    lines.forEach((line, i) => ctx.fillText(line, ax, top + i * lineH))
-  })
+  const animation = el.text ? el.animation : 'rise'
+  placed(
+    ctx,
+    el,
+    t,
+    rc,
+    w,
+    lines.length * lineH,
+    el.align,
+    (left, top) => drawAnimatedText(ctx, { ...el, animation }, lines, { left, top, w, lineH }, t - el.start, wrapWidth),
+    animation !== 'rise',
+  )
   ctx.restore()
 }
 

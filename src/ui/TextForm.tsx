@@ -1,6 +1,7 @@
 import { ColorInput, Input, NumberInput, SegmentedControl, Select, Slider, Switch, Textarea } from '@mantine/core'
 import { FONT_IDS, FONTS } from '../model/fonts'
 import type { TextElement } from '../model/schema'
+import { TEXT_ANIMATIONS, TEXT_ANIMATION_IDS } from '../model/textAnimations'
 
 const ALIGNS = [
   { value: 'left', label: 'Left' },
@@ -26,6 +27,13 @@ export function TextForm({ element, onChange }: { element: TextElement; onChange
       <Input.Wrapper label="Alignment">
         <SegmentedControl fullWidth value={element.align} onChange={(align) => onChange({ align: align as TextElement['align'] })} data={[...ALIGNS]} />
       </Input.Wrapper>
+      <Select
+        label="Animation"
+        allowDeselect={false}
+        value={element.animation}
+        onChange={(animation) => animation && onChange({ animation: animation as TextElement['animation'] })}
+        data={TEXT_ANIMATION_IDS.map((id) => ({ value: id, label: TEXT_ANIMATIONS[id] }))}
+      />
       <Input.Wrapper label={`Wrap width: ${Math.round(element.width * 100)}% of the card`}>
         <Slider thumbLabel="Wrap width" label={null} min={0.1} max={1} step={0.05} value={element.width} onChange={(width) => onChange({ width })} />
       </Input.Wrapper>
