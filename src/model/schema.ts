@@ -136,7 +136,7 @@ export type Music = z.infer<typeof Music>
 
 /** Bump when the shape changes, and add a step to model/migrations.ts. */
 /** Most elements one card can hold. */
-export const MAX_ELEMENTS = 10
+export const MAX_ELEMENTS = 20
 
 export const SCHEMA_VERSION = 5
 
