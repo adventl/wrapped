@@ -30,7 +30,7 @@ export function Configuration() {
     <Card component="section" withBorder radius="md" className="panel configuration" aria-labelledby="configuration-heading">
       <ScrollArea className="panel-scroll" offsetScrollbars="present">
         <Stack>
-          <PanelTitle id="configuration-heading">Configuration</PanelTitle>
+          <PanelTitle id="configuration-heading">Element list</PanelTitle>
           {s.slide && element && (
             <>
               <Button variant="subtle" leftSection={<IconArrowLeft size={16} />} justify="start" onClick={() => s.selectElement(null)}>
