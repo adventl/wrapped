@@ -1,5 +1,5 @@
-import { Alert, Button, Checkbox, Group, Modal, Popover, Progress, Select, Stack, Text } from '@mantine/core'
-import { useEffect, useState } from 'react'
+import { Alert, Button, Checkbox, Group, Modal, Popover, Progress, Select, Stack, Text, type FloatingPosition } from '@mantine/core'
+import { useEffect, useState, type ReactElement } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useAssets } from '../assets/assets'
 import { mixMusic } from '../audio/mix'
@@ -24,7 +24,8 @@ async function withMusic(clip: Clip, project: Project, aac: Support): Promise<Cl
   return { ...clip, audio: await mixMusic(track, project.music, clipDuration(clip)) }
 }
 
-export function ExportPanel() {
+/** The Export button (passed as children), with the export options in a popover. */
+export function ExportPanel({ position, children }: { position: FloatingPosition; children: ReactElement }) {
   const { project, selected } = useStory(useShallow((s) => ({ project: s.project, selected: s.selected })))
   const sizeTag = project.size.replace(':', 'x')
   const span = slideSpans(project)[selected]
@@ -93,13 +94,10 @@ export function ExportPanel() {
 
   const mp4Off = busy || mp4 !== 'yes'
 
-  // An export button in the top bar, with the options in a popover. The popover stays open
-  // while an export runs, so its result (Share, or an error) shows there when it finishes.
+  // The popover stays open while an export runs, so its result (Share, or an error) shows there when it finishes.
   return (
-    <Popover position="bottom-end" width="min(380px, calc(100vw - 16px))" closeOnClickOutside={!busy} closeOnEscape={!busy}>
-      <Popover.Target>
-        <Button variant="default">Export</Button>
-      </Popover.Target>
+    <Popover position={position} width="min(380px, calc(100vw - 16px))" closeOnClickOutside={!busy} closeOnEscape={!busy}>
+      <Popover.Target>{children}</Popover.Target>
       <Popover.Dropdown>
         <Stack component="section" aria-label="Export" align="center" gap="sm">
           <Group justify="center" gap="xs">

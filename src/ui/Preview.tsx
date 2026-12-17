@@ -1,4 +1,4 @@
-import { Button, Card, Center, Checkbox, Divider, Group, ScrollArea, Slider, Stack, Text } from '@mantine/core'
+import { Button, Card, Center, Checkbox, Divider, Group, Slider, Text } from '@mantine/core'
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { FPS } from '../export/clip'
 import { SIZES } from '../model/schema'
@@ -135,24 +135,20 @@ export function Preview() {
 
   return (
     <Card component="section" withBorder radius="md" className="panel card-preview" aria-labelledby="card-preview-heading">
-      <ScrollArea className="panel-scroll" offsetScrollbars="present">
-        <Stack>
-          <PanelTitle id="card-preview-heading">Preview</PanelTitle>
-          <Center>
-            <div className="stage" style={{ aspectRatio: `${width} / ${height}`, '--ratio': width / height } as CSSProperties}>
-              <canvas
-                ref={canvasRef}
-                width={width}
-                height={height}
-                onPointerDown={startDrag}
-                onPointerMove={drag}
-                onPointerUp={endDrag}
-                onPointerCancel={endDrag}
-              />
-            </div>
-          </Center>
-        </Stack>
-      </ScrollArea>
+      <PanelTitle id="card-preview-heading">Preview</PanelTitle>
+      <Center className="stage-box">
+        <div className="stage" style={{ aspectRatio: `${width} / ${height}`, '--ratio': width / height } as CSSProperties}>
+          <canvas
+            ref={canvasRef}
+            width={width}
+            height={height}
+            onPointerDown={startDrag}
+            onPointerMove={drag}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+          />
+        </div>
+      </Center>
       <Divider />
       <Group justify="center" gap="xs">
         <Button variant="default" onClick={togglePlay}>
