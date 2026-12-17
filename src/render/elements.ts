@@ -98,8 +98,10 @@ function placed(
 
 function drawText(ctx: Ctx, el: TextElement, t: number, rc: RenderContext): void {
   ctx.font = textFont(el)
-  const wrapWidth = el.width * safeWidth(rc)
+  const wrapWidth = safeWidth(rc)
   const lines = wrapText(ctx, el.text || 'Text', wrapWidth)
+  // The box fits the widest line, so it grows and shrinks with the text.
+  const w = Math.max(...lines.map((line) => ctx.measureText(line).width))
   const lineH = el.size * LINE_HEIGHT
   ctx.save()
   ctx.textBaseline = 'top'
@@ -113,9 +115,9 @@ function drawText(ctx: Ctx, el: TextElement, t: number, rc: RenderContext): void
     el,
     t,
     rc,
-    wrapWidth,
+    w,
     lines.length * lineH,
-    (left, top) => drawAnimatedText(ctx, { ...el, animation }, lines, { left, top, w: wrapWidth, lineH }, t - el.start, wrapWidth),
+    (left, top) => drawAnimatedText(ctx, { ...el, animation }, lines, { left, top, w, lineH }, t - el.start, wrapWidth),
     animation !== 'rise',
   )
   ctx.restore()

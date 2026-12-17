@@ -41,29 +41,35 @@ const hitOf = (fields: Parameters<typeof textElement>[0]) => hitOfElement(textEl
 describe('drawing a Text element', () => {
   it('places its anchor as a fraction of the safe area', () => {
     const size = 100
-    const hit = hitOf({ text: 'Hello', x: 0.5, y: 0.5, size, width: 0.5 })
-    expect(hit).toMatchObject({ x: 540 - 225, w: 450, h: size * 1.15, anchor: { x: 0.5, y: 0.5 } })
+    const hit = hitOf({ text: 'Hello', x: 0.5, y: 0.5, size })
+    expect(hit).toMatchObject({ x: 540 - 25, w: 50, h: size * 1.15, anchor: { x: 0.5, y: 0.5 } })
     expect(hit.y + hit.h / 2).toBeCloseTo(250 + 665)
   })
 
-  it('aligns its lines inside its box, which stays put', () => {
+  it('fits its box to its widest line and aligns the lines inside it', () => {
     const lineX = (align: 'left' | 'center' | 'right') => {
       const xs: number[] = []
       const ctx = { ...stubContext(), fillText: (_: string, x: number) => xs.push(x) } as unknown as Ctx
       const rc = makeContext('9:16', {}, [])
-      const el = textElement({ text: 'Hello', width: 0.5, align })
+      const el = textElement({ text: 'Hello\nHi', align })
       drawElements(ctx, { id: 's', duration: 4, background: gradient(['#000'], 0), elements: [el] }, 1, rc)
-      return xs[0]
+      return xs[1]
     }
-    // The box is 450 px wide, centred on 540.
-    expect(lineX('left')).toBe(315)
-    expect(lineX('center')).toBe(540 - 25)
-    expect(lineX('right')).toBe(765 - 50)
+    // The box is 50 px wide ("Hello"), centred on 540; "Hi" is 20 px.
+    expect(lineX('left')).toBe(515)
+    expect(lineX('center')).toBe(540 - 10)
+    expect(lineX('right')).toBe(565 - 20)
+  })
+
+  it('wraps long text at the safe area', () => {
+    // 900 px safe area = 90 characters, so two 50-character words go on two lines.
+    const word = 'x'.repeat(50)
+    expect(hitOf({ text: `${word} ${word}`, size: 100 })).toMatchObject({ w: 500, h: 2 * 100 * 1.15 })
   })
 
   it('may sit off the card, but no more than one card away', () => {
-    const hit = hitOf({ text: 'Hello', x: -5, width: 0.5 })
-    expect(hit.x).toBe(-1080 - 225)
+    const hit = hitOf({ text: 'Hello', x: -5 })
+    expect(hit.x).toBe(-1080 - 25)
     expect(hit.anchor.x).toBeCloseTo((-1080 - 90) / 900)
   })
 })
