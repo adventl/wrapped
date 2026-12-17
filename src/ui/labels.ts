@@ -6,7 +6,8 @@ export function elementName(el: Element): string {
   if (el.type === 'icon') return el.icon || 'Icon'
   if (el.type === 'chart') return el.style === 'progress' ? `Progress ${el.points[0].value}%` : el.style === 'bar' ? 'Bar chart' : 'Line chart'
   if (el.layout === 'single') return el.assetIds.length ? 'Image' : 'Image (none chosen)'
-  return `${el.layout === 'carousel' ? 'Carousel' : 'Photo grid'} (${el.assetIds.length} photos)`
+  const name = { grid: 'Photo grid', carousel: 'Carousel', slide: 'Slide' }[el.layout]
+  return `${name} (${el.assetIds.length} photos)`
 }
 
 /** Names of the settings that can be keyframed. */

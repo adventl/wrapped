@@ -60,10 +60,11 @@ function SizeControl({ element, onChange }: Pick<Props, 'element' | 'onChange'>)
       />
     )
   }
-  const carousel = element.type === 'image' && element.layout === 'carousel'
+  // Carousel and slide widths are of one photo.
+  const perPhoto = element.type === 'image' && (element.layout === 'carousel' || element.layout === 'slide')
   return (
-    <Input.Wrapper label={`${carousel ? 'Photo width' : 'Width'}: ${Math.round(element.width * 100)}% of the card`}>
-      <Slider thumbLabel="Width" label={null} min={0.05} max={carousel ? 1 : 2} step={0.05} value={element.width} onChange={(width) => onChange({ width })} />
+    <Input.Wrapper label={`${perPhoto ? 'Photo width' : 'Width'}: ${Math.round(element.width * 100)}% of the card`}>
+      <Slider thumbLabel="Width" label={null} min={0.05} max={perPhoto ? 1 : 2} step={0.05} value={element.width} onChange={(width) => onChange({ width })} />
     </Input.Wrapper>
   )
 }

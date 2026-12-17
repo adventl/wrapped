@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { chartElement, gradient, iconElement, imageElement, textElement } from '../model/templates'
 import type { Element } from '../model/schema'
 import { makeContext, type Ctx, type Hit } from './context'
-import { drawElements } from './elements'
+import { drawElements, highlightedCell } from './elements'
 
 /** A context whose text is 10 px wide per character. */
 function stubContext(): Ctx {
@@ -100,8 +100,25 @@ describe('drawing the other element types', () => {
     expect(hit).toMatchObject({ w: 900, h: 400 * 2 + 100 })
   })
 
-  it('widens a carousel by its ring, unless it holds one photo', () => {
+  it('widens a carousel by its ring and gap, unless it holds one photo', () => {
     expect(hitOfElement(imageElement({ layout: 'carousel', width: 0.5, assetIds: ['a'] }))).toMatchObject({ w: 450, h: 450 * 1.25 })
-    expect(hitOfElement(imageElement({ layout: 'carousel', width: 0.5, assetIds: ['a', 'b'] })).w).toBeCloseTo(450 * 2.6)
+    expect(hitOfElement(imageElement({ layout: 'carousel', width: 0.5, gap: 20, assetIds: ['a', 'b'] })).w).toBeCloseTo(450 * 2.6 + 40)
+  })
+
+  it('makes a slide box of the middle photo and its two neighbours', () => {
+    expect(hitOfElement(imageElement({ layout: 'slide', width: 0.5, gap: 50, assetIds: ['a', 'b'] }))).toMatchObject({ w: 450 + 2 * 500, h: 450 * 1.25 })
+  })
+})
+
+describe('grid highlight', () => {
+  it('lands on the stop-on photo and stays there', () => {
+    expect(highlightedCell(9, 4, 3, 3, 'el')).toBe(4)
+    expect(highlightedCell(9, 4, 10, 3, 'el')).toBe(4)
+  })
+
+  it('moves to another cell on every jump, the same way every time', () => {
+    const cells = Array.from({ length: 30 }, (_, j) => highlightedCell(4, -1, j * 0.3, 3, 'el'))
+    cells.slice(1).forEach((cell, j) => expect(cell).not.toBe(cells[j]))
+    expect(Array.from({ length: 30 }, (_, j) => highlightedCell(4, -1, j * 0.3, 3, 'el'))).toEqual(cells)
   })
 })
