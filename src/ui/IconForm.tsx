@@ -1,7 +1,8 @@
-import { Anchor, ColorInput, Group, NumberInput, SegmentedControl, Select, Text, TextInput, UnstyledButton } from '@mantine/core'
+import { Anchor, ColorInput, Group, SegmentedControl, Select, Text, TextInput, UnstyledButton } from '@mantine/core'
 import { useEffect, useState } from 'react'
 import type { IconElement } from '../model/schema'
 import { iconNames, loadIcons } from '../render/icons'
+import type { FormParts } from './ElementForm'
 
 /** Emoji offered with one click; any other can be typed or pasted. */
 const COMMON_EMOJI = ['❤️', '🔥', '✨', '🎉', '⭐', '😍', '😂', '👏', '🙌', '💯', '📸', '🎵', '☕', '🌅', '✈️', '🏆']
@@ -21,65 +22,71 @@ function IconSvg({ name }: { name: string }) {
   )
 }
 
-/** The settings of an Icon element: a Tabler icon or an emoji. */
-export function IconForm({ element, onChange }: { element: IconElement; onChange: (patch: Partial<IconElement>) => void }) {
+/** A searchable list of the Tabler icons, loaded when it first shows. */
+function TablerPicker({ value, onChange }: { value: string; onChange: (icon: string) => void }) {
   const [names, setNames] = useState<string[]>([])
   useEffect(() => {
     loadIcons().then((all) => setNames(iconNames(all)))
   }, [])
-
   return (
-    <>
-      <SegmentedControl
-        fullWidth
-        value={element.source}
-        onChange={(source) => onChange(source === 'emoji' ? { source, icon: COMMON_EMOJI[0] } : { source: 'tabler', icon: 'star' })}
-        data={[
-          { value: 'tabler', label: 'Icon' },
-          { value: 'emoji', label: 'Emoji' },
-        ]}
-      />
-      {element.source === 'tabler' ? (
-        <>
-          <Select
-            label="Icon"
-            searchable
-            limit={60}
-            allowDeselect={false}
-            nothingFoundMessage="No icon by that name"
-            value={element.icon}
-            onChange={(icon) => icon && onChange({ icon })}
-            data={names}
-            leftSection={<IconSvg name={element.icon} />}
-            renderOption={({ option }) => (
-              <Group gap="xs" wrap="nowrap">
-                <IconSvg name={option.value} />
-                <Text size="sm">{option.value}</Text>
-              </Group>
-            )}
-          />
-          <ColorInput label="Colour" format="hexa" value={element.color} onChange={(color) => onChange({ color })} />
-        </>
-      ) : (
-        <>
-          <TextInput label="Emoji" description="Type or paste one" value={element.icon} onChange={(e) => onChange({ icon: e.currentTarget.value })} />
-          <Group gap={4}>
-            {COMMON_EMOJI.map((emoji) => (
-              <UnstyledButton key={emoji} fz={24} ff="Twemoji" px={4} onClick={() => onChange({ icon: emoji })} aria-label={`Use ${emoji}`}>
-                {emoji}
-              </UnstyledButton>
-            ))}
-          </Group>
-          <Text size="xs" c="dimmed">
-            Emoji by{' '}
-            <Anchor href="https://github.com/jdecked/twemoji" target="_blank" size="xs">
-              Twemoji
-            </Anchor>
-            , CC-BY 4.0
-          </Text>
-        </>
+    <Select
+      label="Icon"
+      searchable
+      limit={60}
+      allowDeselect={false}
+      nothingFoundMessage="No icon by that name"
+      value={value}
+      onChange={(icon) => icon && onChange(icon)}
+      data={names}
+      leftSection={<IconSvg name={value} />}
+      renderOption={({ option }) => (
+        <Group gap="xs" wrap="nowrap">
+          <IconSvg name={option.value} />
+          <Text size="sm">{option.value}</Text>
+        </Group>
       )}
-      <NumberInput label="Size (px)" min={8} max={1200} value={element.size} onChange={(v) => typeof v === 'number' && onChange({ size: v })} />
-    </>
+    />
   )
+}
+
+/** The settings of an Icon element, by section: a Tabler icon or an emoji. */
+export function iconParts(element: IconElement, onChange: (patch: Partial<IconElement>) => void): FormParts {
+  return {
+    content: (
+      <>
+        <SegmentedControl
+          fullWidth
+          value={element.source}
+          onChange={(source) => onChange(source === 'emoji' ? { source, icon: COMMON_EMOJI[0] } : { source: 'tabler', icon: 'star' })}
+          data={[
+            { value: 'tabler', label: 'Icon' },
+            { value: 'emoji', label: 'Emoji' },
+          ]}
+        />
+        {element.source === 'tabler' ? (
+          <TablerPicker value={element.icon} onChange={(icon) => onChange({ icon })} />
+        ) : (
+          <>
+            <TextInput label="Emoji" description="Type or paste one" value={element.icon} onChange={(e) => onChange({ icon: e.currentTarget.value })} />
+            <Group gap={4}>
+              {COMMON_EMOJI.map((emoji) => (
+                <UnstyledButton key={emoji} fz={24} ff="Twemoji" px={4} onClick={() => onChange({ icon: emoji })} aria-label={`Use ${emoji}`}>
+                  {emoji}
+                </UnstyledButton>
+              ))}
+            </Group>
+            <Text size="xs" c="dimmed">
+              Emoji by{' '}
+              <Anchor href="https://github.com/jdecked/twemoji" target="_blank" size="xs">
+                Twemoji
+              </Anchor>
+              , CC-BY 4.0
+            </Text>
+          </>
+        )}
+      </>
+    ),
+    // Emoji keep their own colours.
+    style: element.source === 'tabler' ? <ColorInput label="Colour" format="hexa" value={element.color} onChange={(color) => onChange({ color })} /> : undefined,
+  }
 }

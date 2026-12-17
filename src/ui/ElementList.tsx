@@ -2,13 +2,10 @@ import { ActionIcon, Button, Group, Menu, Stack, Text, UnstyledButton } from '@m
 import {
   IconArrowDown,
   IconArrowUp,
-  IconCarouselHorizontal,
   IconChartBar,
-  IconLayoutGrid,
   IconLetterT,
   IconPhoto,
   IconPlus,
-  IconProgress,
   IconStar,
   IconTrash,
 } from '@tabler/icons-react'
@@ -21,10 +18,7 @@ const TYPES = {
   text: { label: 'Text', Icon: IconLetterT },
   image: { label: 'Image', Icon: IconPhoto },
   icon: { label: 'Icon', Icon: IconStar },
-  progress: { label: 'Progress bar', Icon: IconProgress },
   chart: { label: 'Chart', Icon: IconChartBar },
-  carousel: { label: 'Carousel', Icon: IconCarouselHorizontal },
-  grid: { label: 'Photo grid', Icon: IconLayoutGrid },
 } as const
 
 /** The elements of a card, front on top. Click one to open its settings below the list. */

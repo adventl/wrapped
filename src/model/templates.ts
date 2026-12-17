@@ -2,13 +2,10 @@ import {
   SIZES,
   SLIDE_MAX_SECONDS,
   type Background,
-  type CarouselElement,
   type ChartElement,
   type Element,
-  type GridElement,
   type IconElement,
   type ImageElement,
-  type ProgressElement,
   type SizeId,
   type Slide,
   type TextElement,
@@ -41,19 +38,26 @@ export function textElement(fields: Partial<TextElement> = {}): TextElement {
   }
 }
 
-/** An empty image box, centred, half the card wide. */
+/** An empty single image box, centred, half the card wide. Its grid and carousel settings start at their usual values. */
 export function imageElement(fields: Partial<ImageElement> = {}): ImageElement {
-  return { ...placedDefaults(), type: 'image', assetId: null, width: 0.5, radius: 24, ...fields }
+  return {
+    ...placedDefaults(),
+    type: 'image',
+    layout: 'single',
+    assetIds: [],
+    width: 0.5,
+    radius: 24,
+    columns: 3,
+    gap: 16,
+    entrance: 'pop',
+    speed: 'normal',
+    ...fields,
+  }
 }
 
 /** A white star icon, centred. */
 export function iconElement(fields: Partial<IconElement> = {}): IconElement {
   return { ...placedDefaults(), type: 'icon', source: 'tabler', icon: 'star', size: 160, color: '#ffffff', ...fields }
-}
-
-/** A white bar, 75% full, most of the card wide. */
-export function progressElement(fields: Partial<ProgressElement> = {}): ProgressElement {
-  return { ...placedDefaults(), type: 'progress', value: 75, width: 0.8, height: 48, color: '#ffffff', track: '#ffffff40', ...fields }
 }
 
 /** A bar chart of four sample months. */
@@ -64,17 +68,7 @@ export function chartElement(fields: Partial<ChartElement> = {}): ChartElement {
     { label: 'Mar', value: 150 },
     { label: 'Apr', value: 260 },
   ]
-  return { ...placedDefaults(), type: 'chart', style: 'bar', points, width: 0.9, height: 500, color: '#ffffff', labelColor: '#ffffff', ...fields }
-}
-
-/** An empty carousel (placeholders show until photos are added), turning at normal speed. */
-export function carouselElement(fields: Partial<CarouselElement> = {}): CarouselElement {
-  return { ...placedDefaults(), type: 'carousel', assetIds: [], width: 0.45, radius: 24, speed: 'normal', ...fields }
-}
-
-/** An empty 3-column grid (placeholders show until photos are added). */
-export function gridElement(fields: Partial<GridElement> = {}): GridElement {
-  return { ...placedDefaults(), type: 'grid', assetIds: [], columns: 3, width: 0.9, gap: 16, radius: 16, animation: 'pop', ...fields }
+  return { ...placedDefaults(), type: 'chart', style: 'bar', points, width: 0.9, height: 500, color: '#ffffff', labelColor: '#ffffff', track: '#ffffff40', ...fields }
 }
 
 /** A new element of each type, as the "Add" menu creates it. */
@@ -82,10 +76,7 @@ export const NEW_ELEMENT: Record<Element['type'], () => Element> = {
   text: () => textElement(),
   image: () => imageElement(),
   icon: () => iconElement(),
-  progress: () => progressElement(),
   chart: () => chartElement(),
-  carousel: () => carouselElement(),
-  grid: () => gridElement(),
 }
 
 /** Line height used to lay templates out; the renderer uses the same one. */

@@ -4,9 +4,7 @@ import type { Project } from '../model/schema'
 export function projectAssets(project: Project): string[] {
   const images = project.slides.flatMap((s) =>
     s.elements.flatMap((el) => {
-      if (el.type === 'image') return el.assetId ? [el.assetId] : []
-      if (el.type === 'carousel' || el.type === 'grid') return el.assetIds
-      return []
+      return el.type === 'image' ? el.assetIds : []
     }),
   )
   const photos = project.slides.flatMap((s) => (s.background.photo ? [s.background.photo] : []))

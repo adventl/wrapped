@@ -1,6 +1,6 @@
 import { FONTS } from '../model/fonts'
 import { LINE_HEIGHT } from '../model/templates'
-import type { CarouselElement, ChartElement, Element, GridElement, IconElement, ImageElement, ProgressElement, Slide, TextElement } from '../model/schema'
+import type { ChartElement, Element, IconElement, ImageElement, Slide, TextElement } from '../model/schema'
 import { drawEntering, entranceTween, pausedTimeline } from './anim'
 import { safeHeight, safeWidth, type Ctx, type RenderContext } from './context'
 import { SPEED } from './background'
@@ -47,10 +47,7 @@ export function drawElements(ctx: Ctx, slide: Slide, t: number, rc: RenderContex
     if (el.type === 'text') drawText(ctx, el, t, rc)
     else if (el.type === 'image') drawImage(ctx, el, t, rc)
     else if (el.type === 'icon') drawIcon(ctx, el, t, rc)
-    else if (el.type === 'progress') drawProgress(ctx, el, t, rc)
-    else if (el.type === 'chart') drawChart(ctx, el, t, rc)
-    else if (el.type === 'carousel') drawCarousel(ctx, el, t, rc)
-    else drawGrid(ctx, el, t, rc)
+    else drawChart(ctx, el, t, rc)
   }
 }
 
@@ -125,7 +122,9 @@ function drawText(ctx: Ctx, el: TextElement, t: number, rc: RenderContext): void
 }
 
 function drawImage(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext): void {
-  const img = el.assetId ? rc.images[el.assetId] : undefined
+  if (el.layout === 'grid') return drawGrid(ctx, el, t, rc)
+  if (el.layout === 'carousel') return drawCarousel(ctx, el, t, rc)
+  const img = el.assetIds.length ? rc.images[el.assetIds[0]] : undefined
   const w = el.width * safeWidth(rc)
   // Without an image yet, a square placeholder.
   const h = img ? (w * img.height) / img.width : w
@@ -156,11 +155,12 @@ function drawIcon(ctx: Ctx, el: IconElement, t: number, rc: RenderContext): void
   ctx.restore()
 }
 
-/** Fills from empty to its value, on the count-up curve, as it enters. */
-function drawProgress(ctx: Ctx, el: ProgressElement, t: number, rc: RenderContext): void {
+/** A progress bar: fills from empty to its first point's value, as a percent, on the count-up curve, as it enters. */
+function drawProgress(ctx: Ctx, el: ChartElement, t: number, rc: RenderContext): void {
   const w = el.width * safeWidth(rc)
   const h = el.height
-  const fill = (w * el.value * countEase(clamp01((t - el.start) / FILL_SECONDS))) / 100
+  const value = Math.min(Math.max(el.points[0].value, 0), 100)
+  const fill = (w * value * countEase(clamp01((t - el.start) / FILL_SECONDS))) / 100
   placed(
     ctx,
     el,
@@ -187,6 +187,7 @@ function drawProgress(ctx: Ctx, el: ProgressElement, t: number, rc: RenderContex
  * and each value and dot appears as the line reaches it.
  */
 function drawChart(ctx: Ctx, el: ChartElement, t: number, rc: RenderContext): void {
+  if (el.style === 'progress') return drawProgress(ctx, el, t, rc)
   const w = el.width * safeWidth(rc)
   const lineH = CHART_LABEL.size * LINE_HEIGHT
   const h = el.height + 2 * lineH
@@ -259,7 +260,7 @@ function drawChart(ctx: Ctx, el: ChartElement, t: number, rc: RenderContext): vo
  * Photos on a ring turning about a vertical axis, seen from the front: each is
  * smaller and darker the further back it is, and the back ones are drawn first.
  */
-function drawCarousel(ctx: Ctx, el: CarouselElement, t: number, rc: RenderContext): void {
+function drawCarousel(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext): void {
   const photoW = el.width * safeWidth(rc)
   const photoH = photoW * CAROUSEL_ASPECT
   const photos = el.assetIds.length ? el.assetIds.map((id) => rc.images[id]) : Array(CAROUSEL_PLACEHOLDERS).fill(undefined)
@@ -293,7 +294,7 @@ function drawCarousel(ctx: Ctx, el: CarouselElement, t: number, rc: RenderContex
 }
 
 /** Photos in square cells, row by row, each entering a little after the one before it. */
-function drawGrid(ctx: Ctx, el: GridElement, t: number, rc: RenderContext): void {
+function drawGrid(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext): void {
   const w = el.width * safeWidth(rc)
   const cell = (w - el.gap * (el.columns - 1)) / el.columns
   // An empty grid shows one row of placeholders.
@@ -315,11 +316,11 @@ function drawGrid(ctx: Ctx, el: GridElement, t: number, rc: RenderContext): void
         const y = top + Math.floor(i / el.columns) * (cell + el.gap)
         ctx.save()
         ctx.translate(x + cell / 2, y + cell / 2)
-        if (el.animation === 'pop') {
+        if (el.entrance === 'pop') {
           const s = easings.easeOutBack(k)
           ctx.scale(s, s)
           ctx.globalAlpha *= k
-        } else if (el.animation === 'fade') {
+        } else if (el.entrance === 'fade') {
           ctx.globalAlpha *= easings.easeOutCubic(k)
         } else {
           // Flip: turns in about its vertical axis.
