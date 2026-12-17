@@ -1,12 +1,12 @@
 import { Configuration } from './ui/Configuration'
 import { Preview } from './ui/Preview'
 import { Timeline } from './ui/Timeline'
-import { TopBar } from './ui/TopBar'
+import { AppBar } from './ui/AppBar'
 
 export default function App() {
   return (
     <div className="app">
-      <TopBar />
+      <AppBar />
       <main className="workspace">
         <Timeline />
         <Preview />
