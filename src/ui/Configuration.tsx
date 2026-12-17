@@ -23,6 +23,7 @@ export function Configuration() {
       selectedElement: s.selectedElement,
       selectElement: s.selectElement,
       updateSlide: s.updateSlide,
+      setAllBackgrounds: s.setAllBackgrounds,
       updateElement: s.updateElement,
       seek: s.seek,
       slideStart: slideSpans(s.project)[s.selected]?.start ?? 0,
@@ -66,7 +67,11 @@ export function Configuration() {
                   onChange={(duration) => s.updateSlide(s.slide.id, { duration })}
                 />
               </Input.Wrapper>
-              <BackgroundForm background={s.slide.background} onChange={(background) => s.updateSlide(s.slide.id, { background })} />
+              <BackgroundForm
+                background={s.slide.background}
+                onChange={(background) => s.updateSlide(s.slide.id, { background })}
+                onApplyToAll={() => s.setAllBackgrounds(s.slide.background)}
+              />
             </>
           )}
           <Title order={3} fz="sm" c="dimmed">

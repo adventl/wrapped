@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { iconElement, imageElement, textElement } from '../model/templates'
+import { gradient, iconElement, imageElement, textElement } from '../model/templates'
 import type { Element } from '../model/schema'
 import { makeContext, type Ctx, type Hit } from './context'
 import { drawElements } from './elements'
@@ -28,7 +28,7 @@ function hitOfElement(el: Element): Hit {
   const hits: Hit[] = []
   // 9:16 safe area: x 90 → 990 (900 wide), y 250 → 1580 (1330 high).
   const rc = makeContext('9:16', {}, hits)
-  drawElements(stubContext(), { id: 's', duration: 4, background: { colors: ['#000'], angle: 0 }, elements: [el] }, 1, rc)
+  drawElements(stubContext(), { id: 's', duration: 4, background: gradient(['#000'], 0), elements: [el] }, 1, rc)
   return hits[0]
 }
 
@@ -48,7 +48,7 @@ describe('drawing a Text element', () => {
       const ctx = { ...stubContext(), fillText: (_: string, x: number) => xs.push(x) } as unknown as Ctx
       const rc = makeContext('9:16', {}, [])
       const el = textElement({ text: 'Hello', width: 0.5, align })
-      drawElements(ctx, { id: 's', duration: 4, background: { colors: ['#000'], angle: 0 }, elements: [el] }, 1, rc)
+      drawElements(ctx, { id: 's', duration: 4, background: gradient(['#000'], 0), elements: [el] }, 1, rc)
       return xs[0]
     }
     // The box is 450 px wide, centred on 540.

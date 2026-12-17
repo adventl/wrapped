@@ -71,10 +71,24 @@ export interface MetricContent {
   text: string
 }
 
+/** A linear gradient with its colours spread evenly, at normal speeds, with no photo or effects. */
+export function gradient(colors: string[], angle: number): Background {
+  return {
+    kind: 'linear',
+    colors: colors.map((color, i) => ({ color, at: colors.length > 1 ? i / (colors.length - 1) : 0 })),
+    angle,
+    turn: 'normal',
+    breathe: 'normal',
+    photo: null,
+    dim: 0.3,
+    effects: [],
+  }
+}
+
 // The looks templates start from, from the former themes.
-const BOLD: Background = { colors: ['#ff3d77', '#7a1fff'], angle: 155 }
-const SUNSET: Background = { colors: ['#ffb35c', '#f24e8a', '#9f34c9', '#4d3fd4'], angle: 200 }
-const DARK: Background = { colors: ['#101014'], angle: 180 }
+const BOLD = gradient(['#ff3d77', '#7a1fff'], 155)
+const SUNSET = gradient(['#ffb35c', '#f24e8a', '#9f34c9', '#4d3fd4'], 200)
+const DARK = gradient(['#101014'], 180)
 const ACCENT = '#fff35c'
 const MUTED = '#ffffffd1'
 

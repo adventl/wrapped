@@ -1,7 +1,7 @@
 import { temporal } from 'zundo'
 import { create } from 'zustand'
 import { sampleProject } from './model/sample'
-import { MAX_ELEMENTS, type Element, type Music, type Project, type SizeId, type Slide } from './model/schema'
+import { MAX_ELEMENTS, type Background, type Element, type Music, type Project, type SizeId, type Slide } from './model/schema'
 import { NEW_ELEMENT, newId, TEMPLATES, type TemplateId } from './model/templates'
 import { autoKeyframe } from './render/keyframes'
 import { slideSpans } from './render/timeline'
@@ -22,6 +22,8 @@ interface StoryState {
   setMusic: (music: Music | null) => void
   /** Updates a slide by id. A function patch is applied to the slide as it is now, for changes that finish later. */
   updateSlide: (id: string, patch: Partial<Slide> | ((slide: Slide) => Partial<Slide>)) => void
+  /** Gives every slide this background. */
+  setAllBackgrounds: (background: Background) => void
   addSlide: (template: TemplateId) => void
   duplicateSlide: (index: number) => void
   deleteSlide: (index: number) => void
@@ -108,6 +110,8 @@ export const useStory = create<StoryState>()(
             ),
           },
         })),
+      setAllBackgrounds: (background) =>
+        ownStep(() => set((s) => ({ project: { ...s.project, slides: s.project.slides.map((slide) => ({ ...slide, background })) } }))),
       addSlide: (template) =>
         ownStep(() =>
           set((s) => {

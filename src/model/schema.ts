@@ -104,11 +104,38 @@ export const SLIDE_MAX_SECONDS = 15
 
 export const MAX_BACKGROUND_COLORS = 4
 
-/** A card's background: a linear gradient (one colour = solid) that slowly turns and breathes. */
+/** How fast the background turns or breathes. */
+export const SPEEDS = ['off', 'slow', 'normal', 'fast'] as const
+export type Speed = (typeof SPEEDS)[number]
+
+/** Looping effects drawn over a card's background (see render/background.ts). */
+export const BACKGROUND_EFFECTS = ['grain', 'ripple'] as const
+
+/** One colour of a background gradient, at its place along it. */
+export const ColorStop = z.object({
+  /** Any CSS colour. */
+  color: z.string().min(1),
+  /** 0 = start of the gradient (or its centre, for radial), 1 = end. */
+  at: z.number().min(0).max(1),
+})
+export type ColorStop = z.infer<typeof ColorStop>
+
+/**
+ * A card's background: a linear or radial gradient (one colour = solid) that
+ * slowly turns and breathes, or a photo over it, plus effects on top.
+ */
 export const Background = z.object({
-  colors: z.array(z.string().min(1)).min(1).max(MAX_BACKGROUND_COLORS),
-  /** Degrees; 180 runs from the top to the bottom. */
+  kind: z.enum(['linear', 'radial']),
+  colors: z.array(ColorStop).min(1).max(MAX_BACKGROUND_COLORS),
+  /** Degrees, for linear; 180 runs from the top to the bottom. */
   angle: z.number(),
+  turn: z.enum(SPEEDS),
+  breathe: z.enum(SPEEDS),
+  /** Asset id of a photo that fills the card, cropped to cover it; null shows the colours. */
+  photo: z.string().nullable(),
+  /** How much the photo is darkened: 0 to 1. */
+  dim: z.number().min(0).max(1),
+  effects: z.array(z.enum(BACKGROUND_EFFECTS)),
 })
 export type Background = z.infer<typeof Background>
 
@@ -138,7 +165,7 @@ export type Music = z.infer<typeof Music>
 /** Most elements one card can hold. */
 export const MAX_ELEMENTS = 20
 
-export const SCHEMA_VERSION = 5
+export const SCHEMA_VERSION = 6
 
 export const Project = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
