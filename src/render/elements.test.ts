@@ -46,7 +46,7 @@ describe('drawing a Text element', () => {
     expect(hit.y + hit.h / 2).toBeCloseTo(250 + 665)
   })
 
-  it('fits its box to its widest line and aligns the lines inside it', () => {
+  it('fits its box to its widest line, keeps the alignment\'s edge on the anchor and aligns the lines', () => {
     const lineX = (align: 'left' | 'center' | 'right') => {
       const xs: number[] = []
       const ctx = { ...stubContext(), fillText: (_: string, x: number) => xs.push(x) } as unknown as Ctx
@@ -55,10 +55,10 @@ describe('drawing a Text element', () => {
       drawElements(ctx, { id: 's', duration: 4, background: gradient(['#000'], 0), elements: [el] }, 1, rc)
       return xs[1]
     }
-    // The box is 50 px wide ("Hello"), centred on 540; "Hi" is 20 px.
-    expect(lineX('left')).toBe(515)
+    // The box is 50 px wide ("Hello"); "Hi" is 20 px. The alignment's edge sits on the anchor, 540.
+    expect(lineX('left')).toBe(540)
     expect(lineX('center')).toBe(540 - 10)
-    expect(lineX('right')).toBe(565 - 20)
+    expect(lineX('right')).toBe(540 - 20)
   })
 
   it('wraps long text at the safe area', () => {

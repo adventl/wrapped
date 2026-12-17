@@ -31,8 +31,9 @@ export type Keyframe = z.infer<typeof Keyframe>
 /**
  * What every element has. Its position is where its anchor sits, as fractions of
  * the safe area (0 = left or top edge, 1 = right or bottom edge), so it carries
- * over to the other sizes. The anchor is the element's centre. A Text element's
- * box is as wide as its widest line; lines wrap at the safe area's width.
+ * over to the other sizes. The anchor is the element's centre, except for Text:
+ * its box is as wide as its widest line (wrapping at the safe area's width), and
+ * its alignment puts the anchor on the box's left edge, centre or right edge.
  */
 const Placed = {
   id: z.string(),
@@ -61,7 +62,7 @@ export const TextElement = z.object({
   bold: z.boolean(),
   /** Any CSS colour. */
   color: z.string().min(1),
-  /** How lines line up inside the box; only matters when there is more than one line. */
+  /** How lines line up inside the box, and which edge of the box stays on the anchor. */
   align: z.enum(['left', 'center', 'right']),
   /** How the text enters (see render/textAnimations.ts). Rise for texts saved before there was a choice. */
   animation: z.enum(TEXT_ANIMATION_IDS).default('rise'),

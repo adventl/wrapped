@@ -25,12 +25,9 @@ export function textParts(element: TextElement, onChange: (patch: Partial<TextEl
         />
         <Switch label="Bold" checked={element.bold} onChange={(e) => onChange({ bold: e.currentTarget.checked })} />
         <ColorInput label="Colour" format="hexa" value={element.color} onChange={(color) => onChange({ color })} />
-        {/* Alignment only matters when there is more than one line. */}
-        {element.text.includes('\n') && (
-          <Input.Wrapper label="Alignment">
-            <SegmentedControl fullWidth value={element.align} onChange={(align) => onChange({ align: align as TextElement['align'] })} data={[...ALIGNS]} />
-          </Input.Wrapper>
-        )}
+        <Input.Wrapper label="Alignment" description="Lines up the lines, and keeps that edge in place as the text grows">
+          <SegmentedControl fullWidth value={element.align} onChange={(align) => onChange({ align: align as TextElement['align'] })} data={[...ALIGNS]} />
+        </Input.Wrapper>
       </>
     ),
     animation: (

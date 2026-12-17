@@ -63,6 +63,7 @@ function clampAnchor(v: number, size: number): number {
  * Works out where a w × h element goes, records it for the preview's hit-testing,
  * and draws it turned and faded by its rotation and opacity, entering with ENTRANCE
  * unless it animates itself or has keyframes. `draw` gets the box's top-left corner.
+ * `pin` is where the anchor sits across the box: 0 = left edge, 0.5 = centre, 1 = right edge.
  */
 function placed(
   ctx: Ctx,
@@ -73,11 +74,12 @@ function placed(
   h: number,
   draw: (left: number, top: number) => void,
   animatesItself = false,
+  pin = 0.5,
 ): void {
   const { safe, width: W, height: H } = rc
   const ax = clampAnchor(safe.left + el.x * safeWidth(rc), W)
   const ay = clampAnchor(safe.top + el.y * safeHeight(rc), H)
-  const left = ax - w / 2
+  const left = ax - w * pin
   const top = ay - h / 2
   rc.hits?.push({ id: el.id, x: left, y: top, w, h, anchor: { x: (ax - safe.left) / safeWidth(rc), y: (ay - safe.top) / safeHeight(rc) } })
 
@@ -95,6 +97,9 @@ function placed(
   }
   ctx.restore()
 }
+
+/** Which edge of a Text box stays on its anchor as the text grows, by alignment. */
+const PIN: Record<TextElement['align'], number> = { left: 0, center: 0.5, right: 1 }
 
 function drawText(ctx: Ctx, el: TextElement, t: number, rc: RenderContext): void {
   ctx.font = textFont(el)
@@ -119,6 +124,7 @@ function drawText(ctx: Ctx, el: TextElement, t: number, rc: RenderContext): void
     lines.length * lineH,
     (left, top) => drawAnimatedText(ctx, { ...el, animation }, lines, { left, top, w, lineH }, t - el.start, wrapWidth),
     animation !== 'rise',
+    PIN[el.align],
   )
   ctx.restore()
 }
