@@ -8,6 +8,8 @@ Instagram story. Everything runs on your device; there is no backend.
 - Templates (Blank, Metric, Ranking) that fill a new card with a ready-made layout and look.
 - Text in seven fonts: Maplestory, Figtree, Archivo, Inter, Poppins, Bebas Neue and
   Playfair Display, all bundled and loaded only when used.
+- Emoji drawn with the bundled [Twemoji](https://github.com/jdecked/twemoji) font, so they
+  look the same on every device (graphics © Twitter and contributors, CC-BY 4.0).
 - A story editor with drag-to-reorder, undo and redo, autosave in the browser, and
   `.wrapped` project files (a ZIP of `project.json` plus `assets/`).
 - Music from your own audio file, mixed into MP4 exports.

@@ -32,6 +32,7 @@
     "mediabunny": "^1.66.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "twemoji-colr-font": "^15.0.3",
     "zod": "^4.6.7",
     "zundo": "^2.3.0",
     "zustand": "^5.1.0"
