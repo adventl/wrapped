@@ -9,11 +9,29 @@ export function fitWithin(width: number, height: number, max: number): { width: 
   return { width: Math.round(width * scale), height: Math.round(height * scale) }
 }
 
-/** Reads an image from the device, downscales it if needed and stores it. Returns its asset id. */
-export async function importImage(file: File): Promise<string> {
-  const bitmap = await createImageBitmap(file).catch(() => {
+/** HEIC/HEIF is the iPhone photo format. Only Safari can decode it by itself. */
+function isHeic(file: File): boolean {
+  return /^image\/hei[cf]/.test(file.type) || /\.hei[cf]$/i.test(file.name)
+}
+
+/** Decodes an image. HEIC falls back to a decoder that is only downloaded the first time one is picked. */
+async function decode(file: File): Promise<ImageBitmap> {
+  try {
+    return await createImageBitmap(file)
+  } catch {
+    if (isHeic(file)) {
+      const { heicTo } = await import('heic-to')
+      return heicTo({ blob: file, type: 'bitmap' }).catch(() => {
+        throw new Error(`Can't read ${file.name} as an image.`)
+      })
+    }
     throw new Error(`Can't read ${file.name} as an image.`)
-  })
+  }
+}
+
+/** Reads an image from the device, downscales it if needed and stores it. Returns its asset id. HEIC is stored as JPEG. */
+export async function importImage(file: File): Promise<string> {
+  const bitmap = await decode(file)
   const size = fitWithin(bitmap.width, bitmap.height, MAX_IMAGE_SIDE)
   const keepsOriginal = size.width === bitmap.width && ['image/jpeg', 'image/png', 'image/webp'].includes(file.type)
   if (keepsOriginal) {

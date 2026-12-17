@@ -37,7 +37,7 @@ export function ImagePicker({ assetId, onChange, label }: Props) {
   return (
     <Group gap="xs">
       <Avatar src={url} alt="" radius="sm" size={44} aria-hidden="true" />
-      <FileButton onChange={pick} accept="image/*" resetRef={resetFile}>
+      <FileButton onChange={pick} accept="image/*,.heic,.heif" resetRef={resetFile}>
         {(props) => (
           <Button {...props} variant="default" disabled={busy} aria-label={`${assetId ? 'Change' : 'Choose'} ${label.toLowerCase()}`}>
             {busy ? 'Loading…' : assetId ? 'Change' : 'Choose image'}
