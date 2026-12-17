@@ -158,6 +158,8 @@ export const Element = z.discriminatedUnion('type', [TextElement, ImageElement, 
 export type Element = z.infer<typeof Element>
 
 export const SLIDE_MIN_SECONDS = 1
+/** Shortest time an element is on its card, in seconds. */
+export const ELEMENT_MIN_SECONDS = 0.1
 export const SLIDE_MAX_SECONDS = 15
 
 export const MAX_BACKGROUND_COLORS = 4

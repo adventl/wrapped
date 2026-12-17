@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { textElement } from '../model/templates'
-import { animatedElement, autoKeyframe, setKeyframe } from './keyframes'
+import { animatedElement, autoKeyframe, changeKeyframesAt, deleteKeyframesAt, keyframeTimes, setKeyframe, snap } from './keyframes'
 
 const moving = textElement({
   keyframes: {
@@ -47,5 +47,24 @@ describe('keyframes', () => {
 
   it('keeps keyframes the change itself sets', () => {
     expect(autoKeyframe(moving, { keyframes: {} }, 2).keyframes).toEqual({})
+  })
+
+  it('lists the keyframe times once each, earliest first', () => {
+    expect(keyframeTimes([moving])).toEqual([0, 1, 2, 3])
+  })
+
+  it('moves or deletes the keyframes at a time, of one setting or all', () => {
+    expect(changeKeyframesAt(moving, 2, { t: 2.5 }, 'opacity').opacity?.[1].t).toBe(2.5)
+    expect(changeKeyframesAt(moving, 1, { t: 1.5 }, 'opacity').position?.[1].t).toBe(1)
+    const left = deleteKeyframesAt({ ...moving, keyframes: changeKeyframesAt(moving, 3, { t: 2 }) }, 2)
+    expect(left.position).toHaveLength(1)
+    expect(left.opacity).toHaveLength(1)
+  })
+
+  it('snaps to the nearest time within reach, else keeps t', () => {
+    expect(snap(1.04, [0, 1, 2], 0.05)).toBe(1)
+    expect(snap(1.96, [0, 1, 2], 0.05)).toBe(2)
+    expect(snap(1.5, [0, 1, 2], 0.05)).toBe(1.5)
+    expect(snap(5, [], 1)).toBe(5)
   })
 })

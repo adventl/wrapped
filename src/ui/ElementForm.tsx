@@ -1,6 +1,6 @@
 import { Box, Fieldset, Group, Input, NumberInput, Slider, Stack, Text } from '@mantine/core'
 import type { ReactNode } from 'react'
-import type { Element, KeyframeSetting } from '../model/schema'
+import { ELEMENT_MIN_SECONDS, type Element, type KeyframeSetting } from '../model/schema'
 import { chartParts } from './ChartForm'
 import { iconParts } from './IconForm'
 import { imageParts } from './ImageForm'
@@ -19,6 +19,8 @@ interface Props {
   element: Element
   /** The playhead, in seconds into the card. */
   t: number
+  /** The card's length, in seconds. */
+  duration: number
   onChange: (patch: Partial<Element>) => void
   onSeek: (t: number) => void
 }
@@ -74,7 +76,7 @@ function SizeControl({ element, onChange }: Pick<Props, 'element' | 'onChange'>)
  * Transform (the settings that can be keyframed, each with its keyframe buttons),
  * Animation and Timing. Position is set by dragging the element on the preview.
  */
-export function ElementForm({ element, t, onChange, onSeek }: Props) {
+export function ElementForm({ element, t, duration, onChange, onSeek }: Props) {
   const parts = typeParts(element, onChange)
   const keyframed = (setting: KeyframeSetting, control: ReactNode) => (
     <Group align="flex-end" wrap="nowrap" gap="xs">
@@ -119,21 +121,24 @@ export function ElementForm({ element, t, onChange, onSeek }: Props) {
       {parts.animation && <Section title="Animation">{parts.animation}</Section>}
       <Section title="Timing">
         <Group grow>
+          {/* Kept in order and within the card: a value out of range is clamped as the field loses focus. */}
           <NumberInput
             label="Start (s)"
             min={0}
+            max={Math.max(0, Math.min(element.end, duration) - ELEMENT_MIN_SECONDS)}
             step={0.1}
             decimalScale={2}
             value={element.start}
-            onChange={(v) => typeof v === 'number' && onChange({ start: Math.max(0, v) })}
+            onChange={(v) => typeof v === 'number' && onChange({ start: v })}
           />
           <NumberInput
             label="End (s)"
-            min={0}
+            min={element.start + ELEMENT_MIN_SECONDS}
+            max={duration}
             step={0.1}
             decimalScale={2}
-            value={element.end}
-            onChange={(v) => typeof v === 'number' && onChange({ end: Math.max(0, v) })}
+            value={Math.min(element.end, duration)}
+            onChange={(v) => typeof v === 'number' && onChange({ end: v })}
           />
         </Group>
       </Section>

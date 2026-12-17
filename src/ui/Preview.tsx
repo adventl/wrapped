@@ -1,15 +1,16 @@
 import { Button, Card, Center, Checkbox, Divider, Group, Slider, Text } from '@mantine/core'
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
-import { FPS } from '../export/clip'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { SIZES } from '../model/schema'
 import { safeArea, safeHeight, safeWidth, type Hit } from '../render/context'
 import { renderFrame } from '../render/renderFrame'
-import { locate, slideSpans, storyDuration } from '../render/timeline'
+import { keyframeTimes, snap, SNAP_PX } from '../render/keyframes'
+import { locate, storyDuration } from '../render/timeline'
 import { useAssets } from '../assets/assets'
-import { useStory } from '../store'
+import { slideBounds, togglePlay, useStory } from '../store'
 import { KeyframeTray } from './KeyframeTray'
 import { PanelTitle } from './PanelTitle'
 import { useDrawReady } from './useDrawReady'
+import { useEditorKeys } from './useEditorKeys'
 import { useMusicPreview } from './useMusicPreview'
 
 interface Drag {
@@ -23,14 +24,11 @@ interface Drag {
 
 /** The middle column: the canvas preview, with the player pinned to the bottom. */
 export function Preview() {
-  const { project, selected, selectedElement, t, seek } = useStory()
+  const { project, selected, selectedElement, t, seek, playing, setPlaying } = useStory()
   const { width, height } = SIZES[project.size]
   const total = storyDuration(project)
-  const span = slideSpans(project)[selected]
   // Plain numbers, so effects don't restart when the spans array is rebuilt each render.
-  const slideStart = span?.start ?? 0
-  // The slide's last frame; its end is the next slide's first frame.
-  const slideLast = (span?.end ?? total) - 1 / FPS
+  const { start: slideStart, last: slideLast } = slideBounds({ project, selected })
   // The player covers only the selected slide.
   const shown = Math.min(Math.max(t, slideStart), slideLast)
 
@@ -45,7 +43,6 @@ export function Preview() {
   const area = { width, height, safe: safeArea(project.size) }
   const areaW = safeWidth(area)
   const areaH = safeHeight(area)
-  const [playing, setPlaying] = useState(false)
   const [loopSlide, setLoopSlide] = useState(false)
   const fontsReady = useDrawReady(project.slides)
   // Music plays from the playhead, as in the story; looping one slide stays silent.
@@ -70,7 +67,16 @@ export function Preview() {
       raf = requestAnimationFrame(tick)
     })
     return () => cancelAnimationFrame(raf)
-  }, [playing, loopSlide, slideStart, slideLast, seek])
+  }, [playing, loopSlide, slideStart, slideLast, seek, setPlaying])
+
+  useEditorKeys()
+
+  // The card's keyframe times, for the scrubber to snap to, worked out only when the card changes.
+  const slide = project.slides[selected]
+  const snapTimes = useMemo(() => keyframeTimes(slide?.elements ?? []).map((k) => slideStart + k), [slide, slideStart])
+  const scrubberRef = useRef<HTMLDivElement>(null)
+  /** Whether the scrubber is being moved by keys, which step past keyframes rather than snap to them. */
+  const byKeys = useRef(false)
 
   useEffect(() => {
     const ctx = canvasRef.current?.getContext('2d')
@@ -128,11 +134,6 @@ export function Preview() {
     dragRef.current = null
   }
 
-  const togglePlay = () => {
-    if (!playing && (t < slideStart || t >= slideLast)) seek(slideStart)
-    setPlaying(!playing)
-  }
-
   return (
     <Card component="section" withBorder radius="md" className="panel card-preview" aria-labelledby="card-preview-heading">
       <PanelTitle id="card-preview-heading">Preview</PanelTitle>
@@ -163,6 +164,9 @@ export function Preview() {
               </Button>
             </Group>
             <Slider
+              ref={scrubberRef}
+              onKeyDownCapture={() => (byKeys.current = true)}
+              onPointerDownCapture={() => (byKeys.current = false)}
               thumbLabel="Scrub"
               label={null}
               min={slideStart}
@@ -172,7 +176,8 @@ export function Preview() {
               onChange={(value) => {
                 // Scrubbing pauses, so the music restarts in sync on the next Play.
                 setPlaying(false)
-                seek(value)
+                const secondsPerPx = (slideLast - slideStart) / (scrubberRef.current?.clientWidth || 1)
+                seek(byKeys.current ? value : snap(value, snapTimes, SNAP_PX * secondsPerPx))
               }}
               className="player-scrubber"
             />
