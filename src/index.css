@@ -58,7 +58,8 @@
  * stick for the whole page, not just its own card.
  */
 @media (max-width: 800px) {
-  .workspace { display: flex; flex-direction: column; padding: 12px; }
+  /* Stretch, so wide content (the card row) scrolls inside its panel instead of widening the page. */
+  .workspace { display: flex; flex-direction: column; align-items: stretch; padding: 12px; }
   .app-bar { position: sticky; top: 0; z-index: 11; background: var(--mantine-color-body); }
   .card-preview { display: contents; }
   .timeline, .configuration { order: 1; }
@@ -68,7 +69,9 @@
   }
   .stage { --stage-max-height: 36vh; }
   .slide-strip { flex-direction: row; }
-  .slide-strip li { flex: none; width: 160px; }
+  /* Just the number and thumbnail; the name would make each card too wide. */
+  .slide-strip li { flex: none; }
+  .slide-strip .mantine-NavLink-body { display: none; }
 }
 
 /* Keyframe tray: a label, then a track across the card's duration. */
