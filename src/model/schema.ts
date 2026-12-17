@@ -69,16 +69,40 @@ export const TextElement = z.object({
 })
 export type TextElement = z.infer<typeof TextElement>
 
-/** A photo from the user's device, at its own aspect ratio. */
+/** How fast the background turns or breathes, or a carousel turns. */
+export const SPEEDS = ['off', 'slow', 'normal', 'fast'] as const
+export type Speed = (typeof SPEEDS)[number]
+
+export const IMAGE_LAYOUTS = ['single', 'grid', 'carousel'] as const
+export type ImageLayout = (typeof IMAGE_LAYOUTS)[number]
+
+/** Most photos each layout holds. */
+export const MAX_PHOTOS: Record<ImageLayout, number> = { single: 1, grid: 9, carousel: 8 }
+
+export const GRID_ENTRANCES = ['pop', 'fade', 'flip'] as const
+
+/**
+ * Photos from the user's device, laid out as one photo at its own aspect ratio,
+ * a grid of square cells entering one after another, or a ring that turns in 3D.
+ */
 export const ImageElement = z.object({
   ...Placed,
   type: z.literal('image'),
-  /** Null until the user picks an image: a placeholder box is drawn. */
-  assetId: z.string().nullable(),
-  /** Fraction of the safe area's width. */
+  layout: z.enum(IMAGE_LAYOUTS),
+  /** Empty until the user picks photos: placeholders are drawn. */
+  assetIds: z.array(z.string()).max(MAX_PHOTOS.grid),
+  /** Fraction of the safe area's width: of the photo, of the whole grid, or of one carousel photo (they are 4:5). */
   width: z.number().min(0.05).max(2),
   /** Corner radius in px. */
   radius: z.number().min(0),
+  /** Grid: cells per row. */
+  columns: z.number().int().min(1).max(4),
+  /** Grid: space between cells in px. */
+  gap: z.number().min(0),
+  /** Grid: how each photo enters. */
+  entrance: z.enum(GRID_ENTRANCES),
+  /** Carousel: how fast the ring turns. */
+  speed: z.enum(SPEEDS),
 })
 export type ImageElement = z.infer<typeof ImageElement>
 
@@ -96,83 +120,35 @@ export const IconElement = z.object({
 })
 export type IconElement = z.infer<typeof IconElement>
 
-/** How fast the background turns or breathes, or a carousel turns. */
-export const SPEEDS = ['off', 'slow', 'normal', 'fast'] as const
-export type Speed = (typeof SPEEDS)[number]
-
-/** A bar that fills from empty to its value as it enters. */
-export const ProgressElement = z.object({
-  ...Placed,
-  type: z.literal('progress'),
-  /** Percent filled, 0 to 100. */
-  value: z.number().min(0).max(100),
-  /** Fraction of the safe area's width. */
-  width: z.number().min(0.05).max(2),
-  /** Thickness in px. */
-  height: z.number().min(4).max(400),
-  color: z.string().min(1),
-  /** Colour of the unfilled part. */
-  track: z.string().min(1),
-})
-export type ProgressElement = z.infer<typeof ProgressElement>
-
 export const MAX_CHART_POINTS = 12
 
 /** One bar of a bar chart, or one point of a line chart. */
 export const ChartPoint = z.object({ label: z.string(), value: z.number() })
 export type ChartPoint = z.infer<typeof ChartPoint>
 
-/** A bar or line chart, with values above and labels below. Bars grow in one by one; a line draws from left to right. */
+/**
+ * A bar or line chart, with values above and labels below: bars grow in one by one,
+ * a line draws from left to right. Or a progress bar, filled to its first point's
+ * value as a percent, as it enters.
+ */
 export const ChartElement = z.object({
   ...Placed,
   type: z.literal('chart'),
-  style: z.enum(['bar', 'line']),
+  style: z.enum(['bar', 'line', 'progress']),
   points: z.array(ChartPoint).min(1).max(MAX_CHART_POINTS),
   /** Fraction of the safe area's width. */
   width: z.number().min(0.05).max(2),
-  /** Height of the plot in px, without the labels. */
-  height: z.number().min(40).max(1600),
+  /** Height of the plot in px, without the labels; a progress bar's thickness. */
+  height: z.number().min(4).max(1600),
   color: z.string().min(1),
   /** Colour of the values and labels. */
   labelColor: z.string().min(1),
+  /** Colour of a progress bar's unfilled part. */
+  track: z.string().min(1),
 })
 export type ChartElement = z.infer<typeof ChartElement>
 
-export const MAX_CAROUSEL_PHOTOS = 8
-
-/** Photos on a ring that turns in 3D: the nearest is largest and brightest. */
-export const CarouselElement = z.object({
-  ...Placed,
-  type: z.literal('carousel'),
-  assetIds: z.array(z.string()).max(MAX_CAROUSEL_PHOTOS),
-  /** Width of one photo, as a fraction of the safe area's width. Photos are 4:5. */
-  width: z.number().min(0.05).max(2),
-  /** Corner radius in px. */
-  radius: z.number().min(0),
-  speed: z.enum(SPEEDS),
-})
-export type CarouselElement = z.infer<typeof CarouselElement>
-
-export const MAX_GRID_PHOTOS = 9
-export const GRID_ANIMATIONS = ['pop', 'fade', 'flip'] as const
-
-/** Photos in square cells, entering one after another. */
-export const GridElement = z.object({
-  ...Placed,
-  type: z.literal('grid'),
-  assetIds: z.array(z.string()).max(MAX_GRID_PHOTOS),
-  columns: z.number().int().min(1).max(4),
-  /** Fraction of the safe area's width, for the whole grid. */
-  width: z.number().min(0.05).max(2),
-  /** Space between cells in px. */
-  gap: z.number().min(0),
-  /** Corner radius in px. */
-  radius: z.number().min(0),
-  animation: z.enum(GRID_ANIMATIONS),
-})
-export type GridElement = z.infer<typeof GridElement>
-
-export const Element = z.discriminatedUnion('type', [TextElement, ImageElement, IconElement, ProgressElement, ChartElement, CarouselElement, GridElement])
+export const Element = z.discriminatedUnion('type', [TextElement, ImageElement, IconElement, ChartElement])
 export type Element = z.infer<typeof Element>
 
 export const SLIDE_MIN_SECONDS = 1
@@ -237,7 +213,7 @@ export type Music = z.infer<typeof Music>
 /** Most elements one card can hold. */
 export const MAX_ELEMENTS = 20
 
-export const SCHEMA_VERSION = 6
+export const SCHEMA_VERSION = 7
 
 export const Project = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
