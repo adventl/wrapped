@@ -177,7 +177,7 @@ const BEAD_SPREAD = 1.2
 
 /** The text as small round beads, each falling from above the card into its place, with a little bounce. */
 function drawBeads(ctx: Ctx, el: TextElement, lines: string[], box: TextBox, t: number): void {
-  const spacing = Math.max(2, el.size / 14)
+  const spacing = Math.max(1, el.size / 28)
   const r = spacing * 0.46
   const points = beadPoints(ctx, el, lines, box, spacing)
   const alpha = ctx.globalAlpha
