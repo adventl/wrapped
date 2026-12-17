@@ -10,7 +10,7 @@ import {
 import { restrictToHorizontalAxis, restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Button, ScrollArea, Text } from '@mantine/core'
+import { Group, NavLink, ScrollArea, Text } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import type { KeyboardEvent } from 'react'
 import type { Slide } from '../model/schema'
@@ -26,7 +26,7 @@ interface Props {
 const REORDER_HINT = 'Drag, or press Alt+arrow keys, to reorder'
 
 /** Matches the width in index.css above which the slides form a column rather than a row. */
-const COLUMN_QUERY = '(min-width: 1101px)'
+const COLUMN_QUERY = '(min-width: 801px)'
 
 /**
  * The slides in story order: a column on wide screens, a scrolling row on phones
@@ -105,24 +105,27 @@ function StripItem({ slide, index, active, onSelect, onMove }: ItemProps) {
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition, zIndex: isDragging ? 1 : undefined }}
     >
-      <Button
-        variant={active ? 'filled' : 'default'}
-        fullWidth
-        h="auto"
+      <NavLink
+        component="button"
+        active={active}
         p={6}
-        styles={{ label: { flexDirection: 'column', gap: 6 } }}
         aria-current={active ? 'true' : undefined}
         onClick={onSelect}
         title={REORDER_HINT}
         {...attributes}
         {...listeners}
         onKeyDown={onKeyDown}
-      >
-        <SlideThumb index={index} />
-        <Text component="span" size="sm" truncate maw="100%">
-          {index + 1} · {name}
-        </Text>
-      </Button>
+        leftSection={
+          <Group gap={10} wrap="nowrap">
+            <Text component="span" size="xs" c="dimmed" w={16} ta="right">
+              {index + 1}
+            </Text>
+            <SlideThumb index={index} />
+          </Group>
+        }
+        label={name}
+        styles={{ label: { overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' } }}
+      />
     </li>
   )
 }

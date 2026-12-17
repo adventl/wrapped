@@ -136,50 +136,48 @@ export function Preview() {
   return (
     <Card component="section" withBorder radius="md" className="panel card-preview" aria-labelledby="card-preview-heading">
       <PanelTitle id="card-preview-heading">Preview</PanelTitle>
-      <Center className="stage-box">
-        <div className="stage" style={{ aspectRatio: `${width} / ${height}`, '--ratio': width / height } as CSSProperties}>
-          <canvas
-            ref={canvasRef}
-            width={width}
-            height={height}
-            onPointerDown={startDrag}
-            onPointerMove={drag}
-            onPointerUp={endDrag}
-            onPointerCancel={endDrag}
+      <div className="preview-pin">
+        <Center className="stage-box">
+          <div className="stage" style={{ aspectRatio: `${width} / ${height}`, '--ratio': width / height } as CSSProperties}>
+            <canvas
+              ref={canvasRef}
+              width={width}
+              height={height}
+              onPointerDown={startDrag}
+              onPointerMove={drag}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
+            />
+          </div>
+        </Center>
+        <Divider />
+        <Group justify="center" gap="xs">
+          <Button variant="default" onClick={togglePlay}>
+            {playing ? 'Pause' : 'Play'}
+          </Button>
+          <Button variant="default" onClick={() => seek(slideStart)}>
+            Restart
+          </Button>
+          <Slider
+            thumbLabel="Scrub"
+            label={null}
+            min={slideStart}
+            max={slideLast}
+            step={0.01}
+            value={shown}
+            onChange={(value) => {
+              // Scrubbing pauses, so the music restarts in sync on the next Play.
+              setPlaying(false)
+              seek(value)
+            }}
+            style={{ flex: '1 1 160px' }}
           />
-        </div>
-      </Center>
-      <Divider />
-      <Group justify="center" gap="xs">
-        <Button variant="default" onClick={togglePlay}>
-          {playing ? 'Pause' : 'Play'}
-        </Button>
-        <Button variant="default" onClick={() => seek(slideStart)}>
-          Restart
-        </Button>
-        <Slider
-          thumbLabel="Scrub"
-          label={null}
-          min={slideStart}
-          max={slideLast}
-          step={0.01}
-          value={shown}
-          onChange={(value) => {
-            // Scrubbing pauses, so the music restarts in sync on the next Play.
-            setPlaying(false)
-            seek(value)
-          }}
-          style={{ flex: '1 1 160px' }}
-        />
-        <Text miw={90} ta="center" style={{ fontVariantNumeric: 'tabular-nums' }}>
-          {(shown - slideStart).toFixed(1)} / {(slideLast - slideStart).toFixed(1)} s
-        </Text>
-        <Checkbox
-          label={`Loop card ${selected + 1}`}
-          checked={loopSlide}
-          onChange={(e) => setLoopSlide(e.currentTarget.checked)}
-        />
-      </Group>
+          <Text miw={90} ta="center" style={{ fontVariantNumeric: 'tabular-nums' }}>
+            {(shown - slideStart).toFixed(1)} / {(slideLast - slideStart).toFixed(1)} s
+          </Text>
+          <Checkbox label={`Loop card ${selected + 1}`} checked={loopSlide} onChange={(e) => setLoopSlide(e.currentTarget.checked)} />
+        </Group>
+      </div>
       <KeyframeTray />
     </Card>
   )

@@ -9,7 +9,7 @@ import { useStory } from '../store'
 import { useDrawReady } from './useDrawReady'
 
 /** Thumbnail width in canvas pixels; about twice its on-screen width, for sharp high-DPI screens. */
-const THUMB_WIDTH = 200
+const THUMB_WIDTH = 80
 
 // renderFrame draws at the project's full size, so frames are drawn here first and then scaled down.
 let fullSize: HTMLCanvasElement | null = null

@@ -1,5 +1,5 @@
-import { ActionIcon, Alert, Button, Menu, Text, Tooltip } from '@mantine/core'
-import { useFileDialog, useMediaQuery } from '@mantine/hooks'
+import { ActionIcon, Alert, Button, Menu, Modal, Text, Tooltip } from '@mantine/core'
+import { useDisclosure, useFileDialog, useMediaQuery } from '@mantine/hooks'
 import { IconArrowBackUp, IconArrowForwardUp, IconCheck, IconDownload, IconMenu2 } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
 import { useStore } from 'zustand'
@@ -12,6 +12,7 @@ import { SIZES, type SizeId } from '../model/schema'
 import { decodeProjectFile, encodeProjectFile, PROJECT_EXTENSION } from '../persist/projectFile'
 import { redo, undo, useStory } from '../store'
 import { ExportPanel } from './ExportPanel'
+import { MusicPanel } from './MusicPanel'
 
 function isTextField(el: EventTarget | null): boolean {
   return el instanceof HTMLElement && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))
@@ -31,6 +32,7 @@ export function AppBar() {
   const canUndo = useStore(useStory.temporal, (s) => s.pastStates.length > 0)
   const canRedo = useStore(useStory.temporal, (s) => s.futureStates.length > 0)
   const [fileError, setFileError] = useState<string | null>(null)
+  const [musicOpen, music] = useDisclosure(false)
 
   // Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z (or Ctrl+Y), except in text fields, which keep their own undo.
   useEffect(() => {
@@ -94,6 +96,8 @@ export function AppBar() {
         <Menu.Item onClick={fileDialog.open}>Open…</Menu.Item>
         <Menu.Item onClick={save}>Save</Menu.Item>
         <Menu.Divider />
+        <Menu.Item onClick={music.open}>Music…</Menu.Item>
+        <Menu.Divider />
         <Menu.Label>Size</Menu.Label>
         {Object.entries(SIZES).map(([id, s]) => (
           <Menu.Item key={id} onClick={() => setSize(id as SizeId)} rightSection={id === size && <IconCheck size={16} />}>
@@ -137,6 +141,9 @@ export function AppBar() {
           </ExportPanel>
         </nav>
       )}
+      <Modal opened={musicOpen} onClose={music.close} title="Music">
+        <MusicPanel />
+      </Modal>
       {fileError && (
         <Alert color="red" withCloseButton onClose={() => setFileError(null)} className="file-error">
           Couldn't open the file: {fileError}

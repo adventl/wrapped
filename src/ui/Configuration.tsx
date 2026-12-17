@@ -1,5 +1,4 @@
-import { Button, Card, Input, ScrollArea, Slider, Stack, Text, Title } from '@mantine/core'
-import { IconArrowLeft } from '@tabler/icons-react'
+import { Anchor, Breadcrumbs, Card, Divider, Input, ScrollArea, Slider, Stack, Text, Title } from '@mantine/core'
 import { useShallow } from 'zustand/react/shallow'
 import { SLIDE_MAX_SECONDS, SLIDE_MIN_SECONDS } from '../model/schema'
 import { animatedElement } from '../render/keyframes'
@@ -7,13 +6,12 @@ import { slideSpans } from '../render/timeline'
 import { slideTime, useStory } from '../store'
 import { BackgroundForm } from './BackgroundForm'
 import { ElementList } from './ElementList'
-import { MusicPanel } from './MusicPanel'
-import { PanelTitle } from './PanelTitle'
 import { ElementForm } from './ElementForm'
+import { elementName } from './labels'
 
 /**
- * The third column: the selected card's elements, or the settings of the element
- * picked from that list, then the story's music.
+ * The third column: the selected card's elements, then the selected element's settings,
+ * or the card's own settings when no element is selected.
  */
 export function Configuration() {
   const s = useStory(
@@ -32,30 +30,42 @@ export function Configuration() {
     })),
   )
   const element = s.slide?.elements.find((el) => el.id === s.selectedElement)
+  const card = `Card ${s.selected + 1}`
 
   return (
     <Card component="section" withBorder radius="md" className="panel configuration" aria-labelledby="configuration-heading">
       <ScrollArea className="panel-scroll" offsetScrollbars="present">
         <Stack>
-          <PanelTitle id="configuration-heading">Element list</PanelTitle>
+          <Title id="configuration-heading" order={2} fz="sm">
+            <Breadcrumbs separator="›" separatorMargin={6} styles={{ root: { flexWrap: 'nowrap' } }}>
+              {element ? (
+                // Back to the card's own settings.
+                <Anchor component="button" fz="sm" fw={700} c="inherit" onClick={() => s.selectElement(null)}>
+                  {card}
+                </Anchor>
+              ) : (
+                <span>{card}</span>
+              )}
+              {element && (
+                <Text span fz="sm" c="dimmed" truncate>
+                  {elementName(element)}
+                </Text>
+              )}
+            </Breadcrumbs>
+          </Title>
+          {s.slide && <ElementList slide={s.slide} selectedId={element?.id} />}
+          <Divider />
           {s.slide && element && (
-            <>
-              <Button variant="subtle" leftSection={<IconArrowLeft size={16} />} justify="start" onClick={() => s.selectElement(null)}>
-                Card {s.selected + 1} elements
-              </Button>
-              <ElementForm
-                key={element.id}
-                element={animatedElement(element, s.t)}
-                t={s.t}
-                onChange={(patch) => s.updateElement(s.slide.id, element.id, patch)}
-                onSeek={(t) => s.seek(s.slideStart + t)}
-              />
-            </>
+            <ElementForm
+              key={element.id}
+              element={animatedElement(element, s.t)}
+              t={s.t}
+              onChange={(patch) => s.updateElement(s.slide.id, element.id, patch)}
+              onSeek={(t) => s.seek(s.slideStart + t)}
+            />
           )}
           {s.slide && !element && (
             <>
-              <Text fw={700}>Card {s.selected + 1}</Text>
-              <ElementList slide={s.slide} />
               <Input.Wrapper label={`Duration: ${s.slide.duration} s`}>
                 <Slider
                   thumbLabel="Duration"
@@ -74,10 +84,6 @@ export function Configuration() {
               />
             </>
           )}
-          <Title order={3} fz="sm" c="dimmed">
-            Story
-          </Title>
-          <MusicPanel />
         </Stack>
       </ScrollArea>
     </Card>
