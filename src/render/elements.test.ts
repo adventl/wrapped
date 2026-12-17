@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { gradient, iconElement, imageElement, textElement } from '../model/templates'
+import { carouselElement, chartElement, gradient, gridElement, iconElement, imageElement, progressElement, textElement } from '../model/templates'
 import type { Element } from '../model/schema'
 import { makeContext, type Ctx, type Hit } from './context'
 import { drawElements } from './elements'
@@ -20,6 +20,10 @@ function stubContext(): Ctx {
     roundRect: noop,
     clip: noop,
     fillRect: noop,
+    fill: noop,
+    rect: noop,
+    arc: noop,
+    lineTo: noop,
     measureText: (s: string) => ({ width: s.length * 10 }),
   } as unknown as Ctx
 }
@@ -71,5 +75,27 @@ describe('drawing Image and Icon elements', () => {
 
   it('centres an icon box of its size on its anchor', () => {
     expect(hitOfElement(iconElement({ source: 'emoji', icon: '🔥', size: 100 }))).toMatchObject({ x: 490, y: 865, w: 100, h: 100 })
+  })
+})
+
+describe('drawing the other element types', () => {
+  // 9:16 safe area is 900 px wide.
+  it('sizes a progress bar by its width and thickness', () => {
+    expect(hitOfElement(progressElement({ width: 0.5, height: 40 }))).toMatchObject({ w: 450, h: 40 })
+  })
+
+  it('adds a line of values above a chart and a line of labels below it', () => {
+    expect(hitOfElement(chartElement({ width: 0.5, height: 300 }))).toMatchObject({ w: 450, h: 300 + 2 * 40 * 1.15 })
+  })
+
+  it('lays a photo grid out in rows of square cells', () => {
+    const hit = hitOfElement(gridElement({ width: 1, columns: 2, gap: 100, assetIds: ['a', 'b', 'c'] }))
+    // Cells are (900 - 100) / 2 = 400 px; three photos take two rows.
+    expect(hit).toMatchObject({ w: 900, h: 400 * 2 + 100 })
+  })
+
+  it('widens a carousel by its ring, unless it holds one photo', () => {
+    expect(hitOfElement(carouselElement({ width: 0.5, assetIds: ['a'] }))).toMatchObject({ w: 450, h: 450 * 1.25 })
+    expect(hitOfElement(carouselElement({ width: 0.5, assetIds: ['a', 'b'] })).w).toBeCloseTo(450 * 2.6)
   })
 })

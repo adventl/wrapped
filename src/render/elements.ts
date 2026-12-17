@@ -1,12 +1,13 @@
 import { FONTS } from '../model/fonts'
 import { LINE_HEIGHT } from '../model/templates'
-import type { Element, IconElement, ImageElement, Slide, TextElement } from '../model/schema'
+import type { CarouselElement, ChartElement, Element, GridElement, IconElement, ImageElement, ProgressElement, Slide, TextElement } from '../model/schema'
 import { drawEntering, entranceTween, pausedTimeline } from './anim'
 import { safeHeight, safeWidth, type Ctx, type RenderContext } from './context'
-import { easings } from './easing'
+import { SPEED } from './background'
+import { clamp01, countEase, easings } from './easing'
 import { animatedElement, hasKeyframes } from './keyframes'
 import { iconPaths, loadIcons, usesIcons } from './icons'
-import { drawImageBox } from './image'
+import { drawImageBox, roundedRect } from './image'
 import { drawAnimatedText } from './textAnimations'
 import { font, wrapText } from './text'
 
@@ -18,6 +19,20 @@ const ENTRANCE = 'rise'
 const PLACEHOLDER = 'rgba(255,255,255,0.3)'
 /** Emoji draw with the bundled Twemoji font, so they look the same on every device. */
 const EMOJI_FONT = 'Twemoji'
+/** Seconds a progress bar takes to fill, a chart bar to grow, and a line chart to draw. */
+const FILL_SECONDS = 1
+/** Seconds between one chart bar or grid photo starting to enter and the next. */
+const STAGGER = 0.12
+/** Values and labels of charts: Figtree Bold at this size in px. */
+const CHART_LABEL = { font: 'figtree', bold: true, size: 40 } as const
+/** Line width of a line chart, and the size of its dots, in px. */
+const CHART_LINE = 8
+/** A carousel at normal speed turns this many degrees per second. */
+const CAROUSEL_TURN = 45
+/** Photos of a carousel are 4:5, like Instagram's portrait posts. */
+const CAROUSEL_ASPECT = 1.25
+/** How many placeholders an empty carousel shows. */
+const CAROUSEL_PLACEHOLDERS = 3
 
 export function textFont(el: Pick<TextElement, 'font' | 'bold' | 'size'>): string {
   const f = FONTS[el.font]
@@ -31,7 +46,11 @@ export function drawElements(ctx: Ctx, slide: Slide, t: number, rc: RenderContex
     const el = animatedElement(base, t)
     if (el.type === 'text') drawText(ctx, el, t, rc)
     else if (el.type === 'image') drawImage(ctx, el, t, rc)
-    else drawIcon(ctx, el, t, rc)
+    else if (el.type === 'icon') drawIcon(ctx, el, t, rc)
+    else if (el.type === 'progress') drawProgress(ctx, el, t, rc)
+    else if (el.type === 'chart') drawChart(ctx, el, t, rc)
+    else if (el.type === 'carousel') drawCarousel(ctx, el, t, rc)
+    else drawGrid(ctx, el, t, rc)
   }
 }
 
@@ -137,10 +156,189 @@ function drawIcon(ctx: Ctx, el: IconElement, t: number, rc: RenderContext): void
   ctx.restore()
 }
 
-/** The fonts the slides' text uses, as CSS fonts, without repeats. */
+/** Fills from empty to its value, on the count-up curve, as it enters. */
+function drawProgress(ctx: Ctx, el: ProgressElement, t: number, rc: RenderContext): void {
+  const w = el.width * safeWidth(rc)
+  const h = el.height
+  const fill = (w * el.value * countEase(clamp01((t - el.start) / FILL_SECONDS))) / 100
+  placed(
+    ctx,
+    el,
+    t,
+    rc,
+    w,
+    h,
+    (left, top) => {
+      roundedRect(ctx, left, top, w, h, h / 2)
+      ctx.fillStyle = el.track
+      ctx.fill()
+      ctx.clip()
+      ctx.fillStyle = el.color
+      roundedRect(ctx, left, top, fill, h, h / 2)
+      ctx.fill()
+    },
+    true,
+  )
+}
+
+/**
+ * A bar or line chart: values above the plot, labels below it, each point in its
+ * own equal slot. Bars grow in one after another; the line draws from left to right
+ * and each value and dot appears as the line reaches it.
+ */
+function drawChart(ctx: Ctx, el: ChartElement, t: number, rc: RenderContext): void {
+  const w = el.width * safeWidth(rc)
+  const lineH = CHART_LABEL.size * LINE_HEIGHT
+  const h = el.height + 2 * lineH
+  const max = Math.max(...el.points.map((p) => p.value), 0) || 1
+  const slot = w / el.points.length
+  const age = t - el.start
+  ctx.save()
+  ctx.font = textFont(CHART_LABEL)
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'top'
+  placed(
+    ctx,
+    el,
+    t,
+    rc,
+    w,
+    h,
+    (left, top) => {
+      const bottom = top + lineH + el.height
+      // Each point's centre, and the top of its bar or its place on the line.
+      const xy = el.points.map((p, i) => ({ x: left + slot * (i + 0.5), y: bottom - (el.height * Math.max(p.value, 0)) / max }))
+      // Line: how far across the line has drawn, in px.
+      const drawn = left + w * easings.easeOutCubic(clamp01(age / FILL_SECONDS))
+      if (el.style === 'line') {
+        ctx.save()
+        ctx.beginPath()
+        ctx.rect(left, top, drawn - left, h)
+        ctx.clip()
+        ctx.beginPath()
+        xy.forEach(({ x, y }) => ctx.lineTo(x, y))
+        ctx.strokeStyle = el.color
+        ctx.lineWidth = CHART_LINE
+        ctx.lineJoin = 'round'
+        ctx.lineCap = 'round'
+        ctx.stroke()
+        ctx.restore()
+      }
+      el.points.forEach((p, i) => {
+        const { x, y } = xy[i]
+        // How far this point has come in, 0 to 1.
+        const k = el.style === 'bar' ? countEase(clamp01((age - i * STAGGER) / FILL_SECONDS)) : x <= drawn ? 1 : 0
+        if (el.style === 'bar') {
+          const barW = slot * 0.6
+          const barH = (bottom - y) * k
+          ctx.beginPath()
+          ctx.roundRect(x - barW / 2, bottom - barH, barW, barH, [Math.min(barW / 4, barH, 16), Math.min(barW / 4, barH, 16), 0, 0])
+          ctx.fillStyle = el.color
+          ctx.fill()
+        } else if (k) {
+          ctx.beginPath()
+          ctx.arc(x, y, CHART_LINE, 0, 2 * Math.PI)
+          ctx.fillStyle = el.color
+          ctx.fill()
+        }
+        ctx.fillStyle = el.labelColor
+        ctx.fillText(p.label, x, bottom + lineH * 0.1, slot)
+        ctx.save()
+        ctx.globalAlpha *= k
+        const valueY = el.style === 'bar' ? bottom - (bottom - y) * k : y - CHART_LINE
+        ctx.fillText(p.value.toLocaleString('en-US'), x, valueY - lineH, slot)
+        ctx.restore()
+      })
+    },
+    true,
+  )
+  ctx.restore()
+}
+
+/**
+ * Photos on a ring turning about a vertical axis, seen from the front: each is
+ * smaller and darker the further back it is, and the back ones are drawn first.
+ */
+function drawCarousel(ctx: Ctx, el: CarouselElement, t: number, rc: RenderContext): void {
+  const photoW = el.width * safeWidth(rc)
+  const photoH = photoW * CAROUSEL_ASPECT
+  const photos = el.assetIds.length ? el.assetIds.map((id) => rc.images[id]) : Array(CAROUSEL_PLACEHOLDERS).fill(undefined)
+  const n = photos.length
+  // The ring's radius: none for one photo, so it just sits there.
+  const ring = n > 1 ? photoW * 0.8 : 0
+  const turn = ((CAROUSEL_TURN * SPEED[el.speed] * (t - el.start)) / 180) * Math.PI
+  const items = photos
+    .map((img, i) => {
+      const a = turn + (2 * Math.PI * i) / n
+      // 1 at the front, 0 at the back.
+      return { img, x: Math.sin(a) * ring, depth: (Math.cos(a) + 1) / 2 }
+    })
+    .sort((a, b) => a.depth - b.depth)
+  const w = photoW + 2 * ring
+  placed(ctx, el, t, rc, w, photoH, (left, top) => {
+    const cx = left + w / 2
+    const cy = top + photoH / 2
+    for (const { img, x, depth } of items) {
+      const s = 0.6 + 0.4 * depth
+      const pw = photoW * s
+      const ph = photoH * s
+      const px = cx + x - pw / 2
+      const py = cy - ph / 2
+      drawImageBox(ctx, img, px, py, pw, ph, el.radius * s, PLACEHOLDER)
+      roundedRect(ctx, px, py, pw, ph, el.radius * s)
+      ctx.fillStyle = `rgba(0, 0, 0, ${0.5 * (1 - depth)})`
+      ctx.fill()
+    }
+  })
+}
+
+/** Photos in square cells, row by row, each entering a little after the one before it. */
+function drawGrid(ctx: Ctx, el: GridElement, t: number, rc: RenderContext): void {
+  const w = el.width * safeWidth(rc)
+  const cell = (w - el.gap * (el.columns - 1)) / el.columns
+  // An empty grid shows one row of placeholders.
+  const photos = el.assetIds.length ? el.assetIds.map((id) => rc.images[id]) : Array(el.columns).fill(undefined)
+  const rows = Math.ceil(photos.length / el.columns)
+  const h = rows * cell + (rows - 1) * el.gap
+  placed(
+    ctx,
+    el,
+    t,
+    rc,
+    w,
+    h,
+    (left, top) => {
+      photos.forEach((img, i) => {
+        const k = clamp01((t - el.start - i * STAGGER) / ENTER_SECONDS)
+        if (!k) return
+        const x = left + (i % el.columns) * (cell + el.gap)
+        const y = top + Math.floor(i / el.columns) * (cell + el.gap)
+        ctx.save()
+        ctx.translate(x + cell / 2, y + cell / 2)
+        if (el.animation === 'pop') {
+          const s = easings.easeOutBack(k)
+          ctx.scale(s, s)
+          ctx.globalAlpha *= k
+        } else if (el.animation === 'fade') {
+          ctx.globalAlpha *= easings.easeOutCubic(k)
+        } else {
+          // Flip: turns in about its vertical axis.
+          ctx.scale(easings.easeOutCubic(k), 1)
+        }
+        drawImageBox(ctx, img, -cell / 2, -cell / 2, cell, cell, el.radius, PLACEHOLDER)
+        ctx.restore()
+      })
+    },
+    true,
+  )
+}
+
+/** The fonts the slides' text and charts use, as CSS fonts, without repeats. */
 export function usedFonts(slides: Slide[]): string[] {
-  const texts = slides.flatMap((s) => s.elements.filter((el) => el.type === 'text'))
-  return [...new Set(texts.map((el) => textFont({ ...el, size: 100 })))]
+  const elements = slides.flatMap((s) => s.elements)
+  const texts = elements.filter((el) => el.type === 'text').map((el) => textFont({ ...el, size: 100 }))
+  const charts = elements.some((el) => el.type === 'chart') ? [textFont({ ...CHART_LABEL, size: 100 })] : []
+  return [...new Set([...texts, ...charts])]
 }
 
 const ICONS = 'icons'

@@ -9,7 +9,7 @@ const ANIME_EASES: Record<Ease, string> = { linear: 'linear', in: 'inCubic', out
 /** The element fields a setting keyframes. */
 export function settingFields(el: Element, setting: KeyframeSetting): string[] {
   if (setting === 'position') return ['x', 'y']
-  if (setting === 'size') return [el.type === 'image' ? 'width' : 'size']
+  if (setting === 'size') return [el.type === 'text' || el.type === 'icon' ? 'size' : 'width']
   return [setting]
 }
 

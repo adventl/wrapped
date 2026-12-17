@@ -1,9 +1,12 @@
 import { Group, Input, NumberInput, Slider, Stack, Text } from '@mantine/core'
 import { KEYFRAME_SETTINGS, type Element } from '../model/schema'
 import { IconForm } from './IconForm'
+import { ChartForm } from './ChartForm'
 import { ImageForm } from './ImageForm'
 import { KeyframeButtons } from './KeyframeButtons'
 import { SETTING_LABELS } from './labels'
+import { PhotosForm } from './PhotosForm'
+import { ProgressForm } from './ProgressForm'
 import { TextForm } from './TextForm'
 
 interface Props {
@@ -25,6 +28,9 @@ export function ElementForm({ element, t, onChange, onSeek }: Props) {
       {element.type === 'text' && <TextForm element={element} onChange={onChange} />}
       {element.type === 'image' && <ImageForm element={element} onChange={onChange} />}
       {element.type === 'icon' && <IconForm element={element} onChange={onChange} />}
+      {element.type === 'progress' && <ProgressForm element={element} onChange={onChange} />}
+      {element.type === 'chart' && <ChartForm element={element} onChange={onChange} />}
+      {(element.type === 'carousel' || element.type === 'grid') && <PhotosForm element={element} onChange={onChange} />}
       <Input.Wrapper label={`Rotation: ${Math.round(element.rotation)}°`}>
         <Slider thumbLabel="Rotation" label={null} min={-180} max={180} step={1} value={element.rotation} onChange={(rotation) => onChange({ rotation })} />
       </Input.Wrapper>

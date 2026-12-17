@@ -2,6 +2,8 @@ export const easings = {
   linear: (x: number) => x,
   easeOutCubic: (x: number) => 1 - Math.pow(1 - x, 3),
   easeOutQuart: (x: number) => 1 - Math.pow(1 - x, 4),
+  /** Overshoots a little, then settles: a bounce. */
+  easeOutBack: (x: number) => 1 + 2.70158 * Math.pow(x - 1, 3) + 1.70158 * Math.pow(x - 1, 2),
 }
 export type EasingName = keyof typeof easings
 
