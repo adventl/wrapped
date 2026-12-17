@@ -30,6 +30,13 @@
 /* The card list: one row per card (number, small thumbnail, name), a column on desktop and a scrolling row on phones. */
 .slide-strip { display: flex; flex-direction: column; gap: 2px; list-style: none; margin: 0; padding: 2px; }
 .slide-strip button { touch-action: manipulation; border-radius: var(--mantine-radius-sm); }
+.element-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--mantine-color-default-border); border-radius: var(--mantine-radius-sm); overflow: hidden; }
+.element-list:empty { display: none; }
+.element-row { border-left: 3px solid transparent; }
+.element-row + .element-row { border-top: 1px solid var(--mantine-color-default-border); }
+.element-row:hover { background: var(--mantine-color-default-hover); }
+.element-row[data-selected] { background: var(--mantine-primary-color-light); border-left-color: var(--mantine-primary-color-filled); }
+.element-row > button { cursor: pointer; }
 .thumb-canvas { width: 40px; height: auto; display: block; border-radius: 4px; background: #000; }
 
 /*
