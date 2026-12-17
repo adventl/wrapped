@@ -166,7 +166,7 @@ export function KeyframeTray() {
   const playhead = s.t / duration
 
   return (
-    <ScrollArea.Autosize mah={180} offsetScrollbars="present" aria-label="Keyframes">
+    <ScrollArea.Autosize mah={180} className="tray" aria-label="Keyframes">
       {slide.elements.map((el) => {
         const onChange = (patch: Partial<Element>) => s.updateElement(slide.id, el.id, patch)
         const open = expanded[el.id]

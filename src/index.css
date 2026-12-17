@@ -78,8 +78,27 @@
   .slide-strip .mantine-NavLink-body { display: block; }
 }
 
+/*
+ * The player and the keyframe tray share columns, so the scrubber and the tray's tracks
+ * span the same time axis: a label column, the track, then room on the right (the tray's
+ * scrollbar overlays it). Narrow: buttons and Loop above, the time beside the scrubber.
+ * Wide: one row. Both switch on their own width, which is the preview card's.
+ */
+.player-box, .tray { container-type: inline-size; }
+.player, .tray-row { display: grid; grid-template-columns: 130px minmax(0, 1fr) 12px; align-items: center; column-gap: 8px; }
+.player { row-gap: var(--mantine-spacing-xs); grid-template-areas: 'buttons buttons buttons' 'time scrubber .'; }
+.player-buttons { grid-area: buttons; justify-self: start; }
+.player-scrubber { grid-area: scrubber; }
+.player-time { grid-area: time; }
+.player-loop { grid-area: buttons; justify-self: end; }
+@container (min-width: 600px) {
+  .player, .tray-row { grid-template-columns: 176px minmax(0, 1fr) 90px 120px; }
+  .player { grid-template-areas: 'buttons scrubber time loop'; }
+  .player-loop { grid-area: loop; justify-self: start; }
+}
+
 /* Keyframe tray: a label, then a track across the card's duration. */
-.tray-row { display: grid; grid-template-columns: 130px minmax(0, 1fr); align-items: center; gap: 8px; height: 26px; }
+.tray-row { height: 26px; }
 .tray-label { display: flex; align-items: center; gap: 2px; min-width: 0; }
 .tray-track { position: relative; height: 100%; margin: 0 8px; touch-action: none; }
 .tray-playhead { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--mantine-color-red-6); pointer-events: none; }

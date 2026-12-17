@@ -1,4 +1,4 @@
-import { ActionIcon, Button, Group, Menu, Stack, Text, UnstyledButton } from '@mantine/core'
+import { ActionIcon, Button, Divider, Group, Menu, Stack, Text, UnstyledButton } from '@mantine/core'
 import {
   IconArrowDown,
   IconArrowUp,
@@ -84,6 +84,7 @@ export function ElementList({ slide, selectedId }: { slide: Slide; selectedId?: 
                 >
                   <Group gap="xs" wrap="nowrap">
                     <Icon size={16} aria-label={label} style={{ flex: 'none' }} />
+                    <Divider orientation="vertical" />
                     <Text size="sm" fw={selected ? 600 : undefined} truncate>
                       {elementName(el)}
                     </Text>
