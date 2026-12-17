@@ -2,7 +2,7 @@ import { ActionIcon, Avatar, Button, FileButton, Group, Indicator, Text } from '
 import { IconX } from '@tabler/icons-react'
 import { useRef, useState } from 'react'
 import { assetUrl, useAssets } from '../assets/assets'
-import { importImage } from '../assets/importImage'
+import { importImage, MAX_PHOTO_SIDE } from '../assets/importImage'
 
 interface Props {
   assetIds: string[]
@@ -30,7 +30,7 @@ export function PhotosPicker({ assetIds, max, onChange, stopOn, onStopOnChange }
     setError(null)
     try {
       const added: string[] = []
-      for (const file of files.slice(0, max - assetIds.length)) added.push(await importImage(file))
+      for (const file of files.slice(0, max - assetIds.length)) added.push(await importImage(file, MAX_PHOTO_SIDE))
       onChange([...assetIds, ...added])
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))

@@ -77,13 +77,19 @@ export const IMAGE_LAYOUTS = ['single', 'grid', 'carousel', 'slide'] as const
 export type ImageLayout = (typeof IMAGE_LAYOUTS)[number]
 
 /** Most photos each layout holds. */
-export const MAX_PHOTOS: Record<ImageLayout, number> = { single: 1, grid: 9, carousel: 8, slide: 9 }
+export const MAX_PHOTOS: Record<ImageLayout, number> = { single: 1, grid: 50, carousel: 50, slide: 50 }
+
+/** Most columns a grid can have. */
+export const MAX_COLUMNS = 8
 
 export const GRID_ENTRANCES = ['pop', 'fade', 'flip'] as const
 
+/** The shape photos are cropped to: their own (Single only), 1:1, or 4:5 like Instagram's portrait posts. */
+export const IMAGE_SHAPES = ['original', 'square', 'rectangle'] as const
+
 /**
- * Photos from the user's device, laid out as one photo at its own aspect ratio,
- * a grid of square cells entering one after another, a ring that turns in 3D,
+ * Photos from the user's device, cropped to a shape, laid out as one photo,
+ * a grid of cells entering one after another, a ring that turns in 3D,
  * or a strip that slides past once and never comes back.
  */
 export const ImageElement = z.object({
@@ -92,12 +98,14 @@ export const ImageElement = z.object({
   layout: z.enum(IMAGE_LAYOUTS),
   /** Empty until the user picks photos: placeholders are drawn. */
   assetIds: z.array(z.string()).max(MAX_PHOTOS.grid),
-  /** Fraction of the safe area's width: of the photo, of the whole grid, or of one carousel photo (they are 4:5). */
+  /** Fraction of the safe area's width: of the photo, of the whole grid, or of one carousel or slide photo. */
   width: z.number().min(0.05).max(2),
+  /** The shape each photo is cropped to. 'original' is for Single; the other layouts draw it as 'rectangle'. */
+  shape: z.enum(IMAGE_SHAPES),
   /** Corner radius in px. */
   radius: z.number().min(0),
   /** Grid: cells per row. */
-  columns: z.number().int().min(1).max(4),
+  columns: z.number().int().min(1).max(MAX_COLUMNS),
   /** Grid and slide: space between photos in px. Carousel: how much wider the ring is, in px. */
   gap: z.number().min(0),
   /** Grid: how each photo enters. */
