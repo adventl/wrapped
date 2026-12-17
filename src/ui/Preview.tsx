@@ -151,32 +151,37 @@ export function Preview() {
           </div>
         </Center>
         <Divider />
-        <Group justify="center" gap="xs">
-          <Button variant="default" onClick={togglePlay}>
-            {playing ? 'Pause' : 'Play'}
-          </Button>
-          <Button variant="default" onClick={() => seek(slideStart)}>
-            Restart
-          </Button>
-          <Slider
-            thumbLabel="Scrub"
-            label={null}
-            min={slideStart}
-            max={slideLast}
-            step={0.01}
-            value={shown}
-            onChange={(value) => {
-              // Scrubbing pauses, so the music restarts in sync on the next Play.
-              setPlaying(false)
-              seek(value)
-            }}
-            style={{ flex: '1 1 160px' }}
-          />
-          <Text miw={90} ta="center" style={{ fontVariantNumeric: 'tabular-nums' }}>
-            {(shown - slideStart).toFixed(1)} / {(slideLast - slideStart).toFixed(1)} s
-          </Text>
-          <Checkbox label={`Loop card ${selected + 1}`} checked={loopSlide} onChange={(e) => setLoopSlide(e.currentTarget.checked)} />
-        </Group>
+        {/* Laid out on the keyframe tray's columns, so the scrubber spans the same time axis as its tracks. */}
+        <div className="player-box">
+          <div className="player">
+            <Group gap="xs" wrap="nowrap" className="player-buttons">
+              <Button variant="default" onClick={togglePlay}>
+                {playing ? 'Pause' : 'Play'}
+              </Button>
+              <Button variant="default" onClick={() => seek(slideStart)}>
+                Restart
+              </Button>
+            </Group>
+            <Slider
+              thumbLabel="Scrub"
+              label={null}
+              min={slideStart}
+              max={slideLast}
+              step={0.01}
+              value={shown}
+              onChange={(value) => {
+                // Scrubbing pauses, so the music restarts in sync on the next Play.
+                setPlaying(false)
+                seek(value)
+              }}
+              className="player-scrubber"
+            />
+            <Text ta="center" className="player-time" style={{ fontVariantNumeric: 'tabular-nums' }}>
+              {(shown - slideStart).toFixed(1)} / {(slideLast - slideStart).toFixed(1)} s
+            </Text>
+            <Checkbox className="player-loop" label={`Loop card ${selected + 1}`} checked={loopSlide} onChange={(e) => setLoopSlide(e.currentTarget.checked)} />
+          </div>
+        </div>
       </div>
       <KeyframeTray />
     </Card>
