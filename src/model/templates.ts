@@ -32,7 +32,6 @@ export function textElement(fields: Partial<TextElement> = {}): TextElement {
     bold: true,
     color: '#ffffff',
     align: 'center',
-    width: 1,
     animation: 'rise',
     ...fields,
   }
@@ -129,7 +128,6 @@ const MUTED = '#ffffffd1'
 
 /** A big number with a kicker above it, its name below, and a line of text. */
 export function metricCard(size: SizeId, c: MetricContent): Slide {
-  const left = { align: 'left' as const }
   return {
     id: newId(),
     duration: 4,
@@ -137,10 +135,10 @@ export function metricCard(size: SizeId, c: MetricContent): Slide {
     elements: stacked(
       size,
       [
-        { ...left, text: c.label.toUpperCase(), size: 40, font: 'inter' as const, color: ACCENT, start: 0.1 },
-        { ...left, text: c.value, size: 260, font: 'archivo' as const, start: 0.25, animation: 'countUp' as const },
-        { ...left, text: c.name, size: 72, start: 0.35 },
-        { ...left, text: c.text, size: 44, bold: false, color: MUTED, start: 1.5, lines: 2 },
+        { text: c.label.toUpperCase(), size: 40, font: 'inter' as const, color: ACCENT, start: 0.1 },
+        { text: c.value, size: 260, font: 'archivo' as const, start: 0.25, animation: 'countUp' as const },
+        { text: c.name, size: 72, start: 0.35 },
+        { text: c.text, size: 44, bold: false, color: MUTED, start: 1.5, lines: 2 },
       ].filter((t) => t.text),
       24,
     ),
@@ -154,8 +152,8 @@ export function rankingCard(size: SizeId, title: string, items: [label: string, 
     const color = i === 0 ? '#fff1a8' : '#ffffff'
     return [
       // Side by side, so each can still be picked and dragged on the preview.
-      { text: `${i + 1}  ${label}`, x: 0.35, width: 0.7, align: 'left' as const, size: 56, color, start },
-      { text: value, x: 0.85, width: 0.3, align: 'right' as const, size: 56, bold: false, color, start },
+      { text: `${i + 1}  ${label}`, x: 0.35, size: 56, color, start },
+      { text: value, x: 0.85, size: 56, bold: false, color, start },
     ]
   })
   // Lay out the title and one entry per row, then give each row's value the label's height.
