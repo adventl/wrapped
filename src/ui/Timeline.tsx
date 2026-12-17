@@ -6,7 +6,7 @@ import { useStory } from '../store'
 import { PanelTitle } from './PanelTitle'
 import { SlideStrip } from './SlideStrip'
 
-/** The first column, the card list: every card in story order, with a minibar to add, duplicate and delete. */
+/** The first column, the card list: every card in story order, with + in the title to add a card, and a minibar to duplicate and delete. */
 export function Timeline() {
   const s = useStory(
     useShallow((s) => ({
@@ -23,14 +23,12 @@ export function Timeline() {
 
   return (
     <Card component="section" withBorder radius="md" className="panel timeline" aria-labelledby="timeline-heading">
-      <PanelTitle id="timeline-heading">Cards</PanelTitle>
-      <SlideStrip slides={s.slides} selected={s.selected} onSelect={s.select} onMove={s.moveSlide} />
-      <Divider />
-      <Group gap="xs" role="toolbar" aria-label="Cards">
-        <Menu position="top-start">
+      <Group justify="space-between" wrap="nowrap">
+        <PanelTitle id="timeline-heading">Cards</PanelTitle>
+        <Menu position="bottom-end">
           <Menu.Target>
-            <ActionIcon variant="default" size="lg" title="Add a card after the selected one" aria-label="Add a card after the selected one">
-              <IconPlus size={20} />
+            <ActionIcon variant="subtle" title="Add a card after the selected one" aria-label="Add a card after the selected one">
+              <IconPlus size={18} />
             </ActionIcon>
           </Menu.Target>
           <Menu.Dropdown>
@@ -41,6 +39,10 @@ export function Timeline() {
             ))}
           </Menu.Dropdown>
         </Menu>
+      </Group>
+      <SlideStrip slides={s.slides} selected={s.selected} onSelect={s.select} onMove={s.moveSlide} />
+      <Divider />
+      <Group gap="xs" role="toolbar" aria-label="Cards">
         <ActionIcon
           variant="default"
           size="lg"
