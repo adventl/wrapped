@@ -1,35 +1,49 @@
 /* Layout only: Mantine styles the components. */
 
-/* Phone: a thin bar at the top. Desktop: a narrow rail on the left, Export at its foot. */
-.app-bar { height: 48px; display: flex; align-items: center; gap: 4px; padding: 0 8px; border-bottom: 1px solid var(--mantine-color-default-border); }
-.app-bar h1 { margin: 0 0 0 4px; }
-.app-rail { width: 52px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 0 20px 12px; }
-.app-rail img { margin-bottom: 10px; }
+/*
+ * Mobile first: the base rules are the phone layout, and the md breakpoint and up (Mantine's
+ * larger-than mixin, the same breakpoint as hiddenFrom/visibleFrom) switches to the desktop one.
+ */
+:root { --app-bar-height: rem(48px); }
+
+/* Phone: a thin bar at the top, pinned. Desktop: a narrow rail on the left, Export at its foot. */
+.app-bar {
+  position: sticky; top: 0; z-index: 11; height: var(--app-bar-height); display: flex; align-items: center; gap: rem(4px);
+  padding: 0 rem(8px); border-bottom: 1px solid var(--mantine-color-default-border); background: var(--mantine-color-body);
+}
+.app-bar h1 { margin: 0 0 0 rem(4px); }
+.app-rail { width: rem(52px); flex: none; display: flex; flex-direction: column; align-items: center; gap: rem(6px); padding: var(--mantine-spacing-lg) 0 var(--mantine-spacing-lg) var(--mantine-spacing-sm); }
+.app-rail img { margin-bottom: rem(10px); }
 .app-rail > :last-child { margin-top: auto; }
 .app-bar [data-disabled], .app-rail [data-disabled] { background: transparent; }
-.file-error { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 300; }
+.file-error { position: fixed; bottom: var(--mantine-spacing-md); left: 50%; transform: translateX(-50%); z-index: 300; }
 
-/* Three columns: Timeline, Card Preview, Configuration. The side columns grow with the screen. */
-.workspace {
-  display: grid; gap: 8px; padding: 20px; align-items: start;
-  grid-template-columns: clamp(200px, 14vw, 280px) minmax(0, 1fr) clamp(340px, 24vw, 480px);
-  grid-template-areas: 'timeline preview configuration';
+/*
+ * Phone: one column, preview first. The preview (canvas and player) stays pinned under the bar
+ * while the rest scrolls under it. The preview card's box is dropped so its pinned part can
+ * stick for the whole page, not just its own card.
+ * Stretch, so wide content (the card row) scrolls inside its panel instead of widening the page.
+ */
+.workspace { display: flex; flex-direction: column; align-items: stretch; gap: rem(8px); padding: var(--mantine-spacing-sm); }
+.card-preview { display: contents; }
+.timeline, .configuration { order: 1; }
+.panel { gap: var(--mantine-spacing-md); min-width: 0; }
+.preview-pin {
+  position: sticky; top: var(--app-bar-height); z-index: 10; display: flex; flex-direction: column; gap: rem(8px);
+  margin: 0 calc(-1 * var(--mantine-spacing-sm)); padding: rem(8px) var(--mantine-spacing-sm);
+  background: var(--mantine-color-body); border-bottom: 1px solid var(--mantine-color-default-border);
 }
-.timeline { grid-area: timeline; }
-.card-preview { grid-area: preview; }
-.configuration { grid-area: configuration; }
-.panel { gap: 16px; min-width: 0; }
 
-/* As wide as the column allows, but no taller than --stage-max-height; --ratio is width / height. */
-.stage { --stage-max-height: min(70vh, 900px); width: min(100%, calc(var(--stage-max-height) * var(--ratio))); }
-.stage canvas { width: 100%; height: 100%; display: block; border-radius: 12px; background: #000; touch-action: none; }
+/* As wide as the column allows, but no taller than a third of the screen; --ratio is width / height. */
+.stage { width: min(100%, calc(36vh * var(--ratio))); }
+.stage canvas { width: 100%; height: 100%; display: block; border-radius: rem(12px); background: #000; touch-action: none; }
 
-/* Only a box on phones, where it pins the canvas and the player. */
-.preview-pin { display: contents; }
-
-/* The card list: one row per card (number, small thumbnail, name), a column on desktop and a scrolling row on phones. */
-.slide-strip { display: flex; flex-direction: column; gap: 2px; list-style: none; margin: 0; padding: 2px; }
+/* The card list: one row per card (number, small thumbnail, name), a scrolling row on phones and a column on desktop. */
+.slide-strip { display: flex; gap: rem(2px); list-style: none; margin: 0; padding: rem(2px); }
 .slide-strip button { touch-action: manipulation; border-radius: var(--mantine-radius-sm); }
+/* Phone: just the number and thumbnail; the name would make each card too wide. */
+.slide-strip li { flex: none; }
+.slide-strip .mantine-NavLink-body { display: none; }
 .element-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--mantine-color-default-border); border-radius: var(--mantine-radius-sm); overflow: hidden; }
 .element-list:empty { display: none; }
 .element-row { border-left: 3px solid transparent; }
@@ -40,38 +54,28 @@
 .thumb-canvas { width: 40px; height: auto; display: block; border-radius: 4px; background: #000; }
 
 /*
- * Wider than a phone: the editor fills the screen beside the rail, and each card
- * scrolls on its own, in a Mantine ScrollArea. The slide list scrolls inside the timeline, so the minibar stays put.
+ * Desktop: three columns (Timeline, Card Preview, Configuration) beside the rail, filling the
+ * screen. The side columns grow with the screen. Each card scrolls on its own, in a Mantine
+ * ScrollArea; the slide list scrolls inside the timeline, so the minibar stays put.
  */
-@media (min-width: 801px) {
+@mixin larger-than $mantine-breakpoint-md {
   .app { height: 100dvh; display: flex; }
-  .workspace { flex: 1; min-width: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+  .workspace {
+    display: grid; flex: 1; min-width: 0; padding: var(--mantine-spacing-lg);
+    grid-template-columns: clamp(rem(200px), 14vw, rem(280px)) minmax(0, 1fr) clamp(rem(340px), 24vw, rem(480px));
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: 'timeline preview configuration';
+  }
+  .timeline { grid-area: timeline; }
+  .card-preview { grid-area: preview; display: flex; }
+  .configuration { grid-area: configuration; }
+  .preview-pin { display: contents; }
   .panel-scroll, .timeline .slide-scroll { flex: 1; min-height: 0; }
   /* The preview takes whatever height the player and the keyframe tray leave. */
   .stage-box { flex: 1; min-height: 0; container-type: size; display: flex; justify-content: center; }
   .stage { width: min(100cqw, 100cqh * var(--ratio)); }
-}
-
-/*
- * Phone: one column, preview first. The bar and the preview (canvas and player) stay pinned
- * while the rest scrolls under them. The preview card's box is dropped so its pinned part can
- * stick for the whole page, not just its own card.
- */
-@media (max-width: 800px) {
-  /* Stretch, so wide content (the card row) scrolls inside its panel instead of widening the page. */
-  .workspace { display: flex; flex-direction: column; align-items: stretch; padding: 12px; }
-  .app-bar { position: sticky; top: 0; z-index: 11; background: var(--mantine-color-body); }
-  .card-preview { display: contents; }
-  .timeline, .configuration { order: 1; }
-  .preview-pin {
-    position: sticky; top: 48px; z-index: 10; display: flex; flex-direction: column; gap: 8px;
-    margin: 0 -12px; padding: 8px 12px; background: var(--mantine-color-body); border-bottom: 1px solid var(--mantine-color-default-border);
-  }
-  .stage { --stage-max-height: 36vh; }
-  .slide-strip { flex-direction: row; }
-  /* Just the number and thumbnail; the name would make each card too wide. */
-  .slide-strip li { flex: none; }
-  .slide-strip .mantine-NavLink-body { display: none; }
+  .slide-strip { flex-direction: column; }
+  .slide-strip .mantine-NavLink-body { display: block; }
 }
 
 /* Keyframe tray: a label, then a track across the card's duration. */

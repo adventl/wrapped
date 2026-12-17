@@ -10,7 +10,7 @@ import {
 import { restrictToHorizontalAxis, restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Group, NavLink, ScrollArea, Text } from '@mantine/core'
+import { Group, NavLink, ScrollArea, Text, useMantineTheme } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import type { KeyboardEvent } from 'react'
 import type { Slide } from '../model/schema'
@@ -25,16 +25,15 @@ interface Props {
 
 const REORDER_HINT = 'Drag, or press Alt+arrow keys, to reorder'
 
-/** Matches the width in index.css above which the slides form a column rather than a row. */
-const COLUMN_QUERY = '(min-width: 801px)'
-
 /**
  * The slides in story order: a column on wide screens, a scrolling row on phones
  * (the rect strategy sorts either way). Drag to reorder (touch: press and hold first).
  * Keyboard users reorder with Alt+arrow keys, so Enter and Space keep selecting.
  */
 export function SlideStrip({ slides, selected, onSelect, onMove }: Props) {
-  const column = useMediaQuery(COLUMN_QUERY)
+  // From Mantine's md breakpoint, as in index.css, the slides form a column rather than a row.
+  const { breakpoints } = useMantineTheme()
+  const column = useMediaQuery(`(min-width: ${breakpoints.md})`)
   const sensors = useSensors(
     // A short move starts a drag, so a plain click still selects.
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),

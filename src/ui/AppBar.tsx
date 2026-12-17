@@ -1,4 +1,4 @@
-import { ActionIcon, Alert, Button, Menu, Modal, Text, Tooltip } from '@mantine/core'
+import { ActionIcon, Alert, Button, Menu, Modal, Text, Tooltip, useMantineTheme } from '@mantine/core'
 import { useDisclosure, useFileDialog, useMediaQuery } from '@mantine/hooks'
 import { IconArrowBackUp, IconArrowForwardUp, IconCheck, IconDownload, IconMenu2 } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
@@ -20,7 +20,9 @@ function isTextField(el: EventTarget | null): boolean {
 
 /** Desktop: a narrow rail on the left. Phone: a thin bar at the top. */
 export function AppBar() {
-  const phone = useMediaQuery('(max-width: 800px)', false, { getInitialValueInEffect: false })
+  // Below Mantine's md breakpoint, as in index.css.
+  const { breakpoints } = useMantineTheme()
+  const phone = !useMediaQuery(`(min-width: ${breakpoints.md})`, false, { getInitialValueInEffect: false })
   // Select only what this component uses, so playback ticks don't re-render it.
   const { size, setSize, setProject } = useStory(
     useShallow((s) => ({
