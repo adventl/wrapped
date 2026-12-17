@@ -9,7 +9,7 @@ import { locate, slideSpans, type SlideSpan } from './timeline'
 export interface RenderOptions {
   /**
    * Draw only the slide at t, without the transition from the previous one
-   * (single-slide exports, and the paused preview at a slide's start).
+   * (single-slide exports and the editor preview).
    */
   isolated?: boolean
   /** Decoded images by asset id. */

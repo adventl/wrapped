@@ -80,12 +80,10 @@ export function Preview() {
 
   useEffect(() => {
     const ctx = canvasRef.current?.getContext('2d')
-    // Paused right at a slide's start (as after selecting it), show that slide's own
-    // first frame rather than the previous slide it is about to transition from.
-    const atStart = !playing && locate(project, t)?.local === 0
     if (!ctx || !fontsReady) return
     const hits: Hit[] = []
-    renderFrame(ctx, project, t, { images, isolated: atStart, hits })
+    // The preview plays one card at a time, so it never shows the cross-fade from the card before.
+    renderFrame(ctx, project, t, { images, isolated: true, hits })
     hitsRef.current = hits
     // The selected element's box, on the preview only.
     const box = hits.find((h) => h.id === selectedElement)
@@ -97,7 +95,7 @@ export function Preview() {
       ctx.strokeRect(box.x, box.y, box.w, box.h)
       ctx.restore()
     }
-  }, [project, t, width, height, fontsReady, images, playing, selectedElement])
+  }, [project, t, width, height, fontsReady, images, selectedElement])
 
   /** The pointer's position in canvas px. */
   const canvasPoint = (e: PointerEvent<HTMLCanvasElement>) => {
