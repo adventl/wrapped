@@ -37,7 +37,7 @@ export function textElement(fields: Partial<TextElement> = {}): TextElement {
   }
 }
 
-/** An empty single image box, centred, half the card wide. Its grid and carousel settings start at their usual values. */
+/** An empty single image box, centred, half the card wide. Its grid, carousel and slide settings start at their usual values. */
 export function imageElement(fields: Partial<ImageElement> = {}): ImageElement {
   return {
     ...placedDefaults(),
@@ -50,6 +50,7 @@ export function imageElement(fields: Partial<ImageElement> = {}): ImageElement {
     gap: 16,
     entrance: 'pop',
     speed: 'normal',
+    stopOn: null,
     ...fields,
   }
 }

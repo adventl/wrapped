@@ -9,10 +9,14 @@ interface Props {
   /** Most photos it can hold. */
   max: number
   onChange: (assetIds: string[]) => void
+  /** The photo marked to stop on, if the layout has one. */
+  stopOn?: string | null
+  /** Given, tapping a photo marks it to stop on, and tapping it again clears it. */
+  onStopOnChange?: (id: string | null) => void
 }
 
 /** Picks several images from the device, in order. They stay in the browser and are never uploaded. */
-export function PhotosPicker({ assetIds, max, onChange }: Props) {
+export function PhotosPicker({ assetIds, max, onChange, stopOn, onStopOnChange }: Props) {
   // Clears the file input after each pick, so picking the same files again still works.
   const resetFile = useRef<() => void>(null)
   const [busy, setBusy] = useState(false)
@@ -50,7 +54,20 @@ export function PhotosPicker({ assetIds, max, onChange }: Props) {
             }
             styles={{ indicator: { padding: 0 } }}
           >
-            <Avatar src={assetUrl(id)} alt={`Photo ${i + 1}`} radius="sm" size={44} />
+            <Avatar
+              src={assetUrl(id)}
+              alt={`Photo ${i + 1}`}
+              radius="sm"
+              size={44}
+              {...(onStopOnChange && {
+                component: 'button',
+                type: 'button',
+                'aria-pressed': id === stopOn,
+                'aria-label': `Stop on photo ${i + 1}`,
+                onClick: () => onStopOnChange(id === stopOn ? null : id),
+                style: { cursor: 'pointer', outline: id === stopOn ? '3px solid var(--mantine-primary-color-filled)' : undefined, outlineOffset: 2 },
+              })}
+            />
           </Indicator>
         ))}
         <FileButton onChange={add} accept="image/*,.heic,.heif" multiple resetRef={resetFile}>
@@ -63,6 +80,7 @@ export function PhotosPicker({ assetIds, max, onChange }: Props) {
       </Group>
       <Text size="xs" c="dimmed">
         {assetIds.length} of {max} photos
+        {onStopOnChange && (stopOn && assetIds.includes(stopOn) ? '. Stops on the outlined photo; tap it again to keep moving.' : '. Tap a photo to stop on it.')}
       </Text>
       {error && (
         <Text size="sm" c="red" role="alert">

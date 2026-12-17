@@ -69,21 +69,22 @@ export const TextElement = z.object({
 })
 export type TextElement = z.infer<typeof TextElement>
 
-/** How fast the background turns or breathes, or a carousel turns. */
+/** How fast the background turns or breathes, or a carousel turns or slides. */
 export const SPEEDS = ['off', 'slow', 'normal', 'fast'] as const
 export type Speed = (typeof SPEEDS)[number]
 
-export const IMAGE_LAYOUTS = ['single', 'grid', 'carousel'] as const
+export const IMAGE_LAYOUTS = ['single', 'grid', 'carousel', 'slide'] as const
 export type ImageLayout = (typeof IMAGE_LAYOUTS)[number]
 
 /** Most photos each layout holds. */
-export const MAX_PHOTOS: Record<ImageLayout, number> = { single: 1, grid: 9, carousel: 8 }
+export const MAX_PHOTOS: Record<ImageLayout, number> = { single: 1, grid: 9, carousel: 8, slide: 9 }
 
 export const GRID_ENTRANCES = ['pop', 'fade', 'flip'] as const
 
 /**
  * Photos from the user's device, laid out as one photo at its own aspect ratio,
- * a grid of square cells entering one after another, or a ring that turns in 3D.
+ * a grid of square cells entering one after another, a ring that turns in 3D,
+ * or a strip that slides past once and never comes back.
  */
 export const ImageElement = z.object({
   ...Placed,
@@ -97,12 +98,17 @@ export const ImageElement = z.object({
   radius: z.number().min(0),
   /** Grid: cells per row. */
   columns: z.number().int().min(1).max(4),
-  /** Grid: space between cells in px. */
+  /** Grid and slide: space between photos in px. Carousel: how much wider the ring is, in px. */
   gap: z.number().min(0),
   /** Grid: how each photo enters. */
   entrance: z.enum(GRID_ENTRANCES),
-  /** Carousel: how fast the ring turns. */
+  /** Carousel and slide: how fast the ring turns or the strip slides. */
   speed: z.enum(SPEEDS),
+  /**
+   * Grid, carousel and slide: the photo the motion ends on (the grid's highlight
+   * lands on it). Null, or a photo no longer in assetIds, means no stop.
+   */
+  stopOn: z.string().nullable(),
 })
 export type ImageElement = z.infer<typeof ImageElement>
 
