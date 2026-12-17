@@ -23,7 +23,7 @@ export function Timeline() {
 
   return (
     <Card component="section" withBorder radius="md" className="panel timeline" aria-labelledby="timeline-heading">
-      <PanelTitle id="timeline-heading">Card list</PanelTitle>
+      <PanelTitle id="timeline-heading">Cards</PanelTitle>
       <SlideStrip slides={s.slides} selected={s.selected} onSelect={s.select} onMove={s.moveSlide} />
       <Divider />
       <Group gap="xs" role="toolbar" aria-label="Cards">

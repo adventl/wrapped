@@ -16,8 +16,8 @@ const ENTER_SECONDS = 0.5
 const ENTRANCE = 'rise'
 /** Fill of an image box with no image yet. */
 const PLACEHOLDER = 'rgba(255,255,255,0.3)'
-/** Emoji draw with the device's own emoji font. */
-const EMOJI_FONTS = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'
+/** Emoji draw with the bundled Twemoji font, so they look the same on every device. */
+const EMOJI_FONT = 'Twemoji'
 
 export function textFont(el: Pick<TextElement, 'font' | 'bold' | 'size'>): string {
   const f = FONTS[el.font]
@@ -117,7 +117,7 @@ function drawIcon(ctx: Ctx, el: IconElement, t: number, rc: RenderContext): void
   const s = el.size
   ctx.save()
   if (el.source === 'emoji') {
-    ctx.font = `${Math.round(s)}px ${EMOJI_FONTS}`
+    ctx.font = `${Math.round(s)}px ${EMOJI_FONT}`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     placed(ctx, el, t, rc, s, s, (left, top) => ctx.fillText(el.icon, left + s / 2, top + s / 2))
@@ -145,12 +145,16 @@ export function usedFonts(slides: Slide[]): string[] {
 
 const ICONS = 'icons'
 
+function usesEmoji(slides: Slide[]): boolean {
+  return slides.some((s) => s.elements.some((el) => el.type === 'icon' && el.source === 'emoji'))
+}
+
 /**
- * What the slides need loaded before they can be drawn: their fonts, and the
- * icon set if they use an icon. A string, so it's cheap to compare.
+ * What the slides need loaded before they can be drawn: their fonts, the icon
+ * set if they use an icon, and Twemoji if they use an emoji. A string, so it's cheap to compare.
  */
 export function drawNeeds(slides: Slide[]): string {
-  return [...usedFonts(slides), ...(usesIcons(slides) ? [ICONS] : [])].join('\n')
+  return [...usedFonts(slides), ...(usesIcons(slides) ? [ICONS] : []), ...(usesEmoji(slides) ? [`16px ${EMOJI_FONT}`] : [])].join('\n')
 }
 
 /** Loads what drawNeeds names. Files download only here, so unused fonts and icons cost nothing. */

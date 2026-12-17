@@ -16,6 +16,8 @@ import '@fontsource/playfair-display/400.css'
 import '@fontsource/playfair-display/800.css'
 import '@fontsource/poppins/400.css'
 import '@fontsource/poppins/800.css'
+// Twemoji as one colour font (OFL; graphics CC-BY 4.0), so emoji look the same on every device.
+import 'twemoji-colr-font/twemoji.css'
 import './fonts.css'
 import './index.css'
 import App from './App.tsx'

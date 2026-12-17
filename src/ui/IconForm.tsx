@@ -1,4 +1,4 @@
-import { ColorInput, Group, NumberInput, SegmentedControl, Select, Text, TextInput, UnstyledButton } from '@mantine/core'
+import { Anchor, ColorInput, Group, NumberInput, SegmentedControl, Select, Text, TextInput, UnstyledButton } from '@mantine/core'
 import { useEffect, useState } from 'react'
 import type { IconElement } from '../model/schema'
 import { iconNames, loadIcons } from '../render/icons'
@@ -65,11 +65,18 @@ export function IconForm({ element, onChange }: { element: IconElement; onChange
           <TextInput label="Emoji" description="Type or paste one" value={element.icon} onChange={(e) => onChange({ icon: e.currentTarget.value })} />
           <Group gap={4}>
             {COMMON_EMOJI.map((emoji) => (
-              <UnstyledButton key={emoji} fz={24} px={4} onClick={() => onChange({ icon: emoji })} aria-label={`Use ${emoji}`}>
+              <UnstyledButton key={emoji} fz={24} ff="Twemoji" px={4} onClick={() => onChange({ icon: emoji })} aria-label={`Use ${emoji}`}>
                 {emoji}
               </UnstyledButton>
             ))}
           </Group>
+          <Text size="xs" c="dimmed">
+            Emoji by{' '}
+            <Anchor href="https://github.com/jdecked/twemoji" target="_blank" size="xs">
+              Twemoji
+            </Anchor>
+            , CC-BY 4.0
+          </Text>
         </>
       )}
       <NumberInput label="Size (px)" min={8} max={1200} value={element.size} onChange={(v) => typeof v === 'number' && onChange({ size: v })} />
