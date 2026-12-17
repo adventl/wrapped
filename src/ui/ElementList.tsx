@@ -48,7 +48,7 @@ export function ElementList({ slide, selectedId }: { slide: Slide; selectedId?: 
           </Menu.Dropdown>
         </Menu>
       </Group>
-      <Stack component="ol" gap={2} p={0} m={0} style={{ listStyle: 'none' }} aria-label="Elements">
+      <Stack component="ol" gap={0} className="element-list" aria-label="Elements">
         {slide.elements
           .map((el, i) => ({ el, i }))
           .reverse()
@@ -61,9 +61,9 @@ export function ElementList({ slide, selectedId }: { slide: Slide; selectedId?: 
                 key={el.id}
                 gap={4}
                 wrap="nowrap"
+                pr={4}
                 className="element-row"
-                bg={selected ? 'var(--mantine-primary-color-light)' : undefined}
-                style={{ borderRadius: 'var(--mantine-radius-sm)' }}
+                data-selected={selected || undefined}
               >
                 <UnstyledButton
                   onClick={() => s.selectElement(el.id)}
@@ -74,7 +74,7 @@ export function ElementList({ slide, selectedId }: { slide: Slide; selectedId?: 
                 >
                   <Group gap="xs" wrap="nowrap">
                     <Icon size={16} aria-label={label} style={{ flex: 'none' }} />
-                    <Text size="sm" truncate>
+                    <Text size="sm" fw={selected ? 600 : undefined} truncate>
                       {elementName(el)}
                     </Text>
                   </Group>
