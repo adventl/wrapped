@@ -108,4 +108,4 @@
   position: absolute; top: 50%; width: 11px; height: 11px; padding: 0; border: 1px solid var(--mantine-color-dark-9);
   background: var(--mantine-color-yellow-5); transform: translate(-50%, -50%) rotate(45deg); cursor: grab;
 }
-.tray-diamond-summary { width: 8px; height: 8px; pointer-events: none; }
+.tray-diamond[data-selected] { outline: 2px solid var(--mantine-color-blue-5); outline-offset: 2px; }

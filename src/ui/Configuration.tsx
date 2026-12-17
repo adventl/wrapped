@@ -60,6 +60,7 @@ export function Configuration() {
               key={element.id}
               element={animatedElement(element, s.t)}
               t={s.t}
+              duration={s.slide.duration}
               onChange={(patch) => s.updateElement(s.slide.id, element.id, patch)}
               onSeek={(t) => s.seek(s.slideStart + t)}
             />

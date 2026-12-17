@@ -1,22 +1,37 @@
 import { temporal } from 'zundo'
 import { create } from 'zustand'
 import { sampleProject } from './model/sample'
-import { MAX_ELEMENTS, type Background, type Element, type Music, type Project, type SizeId, type Slide } from './model/schema'
+import { MAX_ELEMENTS, type Background, type Element, type KeyframeSetting, type Music, type Project, type SizeId, type Slide } from './model/schema'
 import { NEW_ELEMENT, newId, TEMPLATES, type TemplateId } from './model/templates'
 import { autoKeyframe } from './render/keyframes'
-import { slideSpans } from './render/timeline'
+import { FPS } from './export/clip'
+import { slideSpans, storyDuration } from './render/timeline'
+
+/** A selected keyframe in the tray: an element's keyframes at time t, of one setting or (in the element's own row) of all. */
+export interface KeyframeRef {
+  elementId: string
+  /** Seconds into the card. */
+  t: number
+  setting?: KeyframeSetting
+}
 
 interface StoryState {
   project: Project
   selected: number
   /** Id of the element whose settings are open, on the selected slide; null shows the element list. */
   selectedElement: string | null
+  /** The keyframe selected in the tray, of the selected element. */
+  selectedKeyframe: KeyframeRef | null
   /** Preview playhead, in seconds from the start of the story. */
   t: number
+  playing: boolean
   /** Selects a slide and moves the playhead to its start. */
   select: (index: number) => void
   selectElement: (id: string | null) => void
+  /** Selects a keyframe and its element. */
+  selectKeyframe: (ref: KeyframeRef | null) => void
   seek: (t: number) => void
+  setPlaying: (playing: boolean) => void
   setProject: (project: Project) => void
   setSize: (size: SizeId) => void
   setMusic: (music: Music | null) => void
@@ -68,7 +83,7 @@ function slideStart(project: Project, index: number): number {
 
 function withSlides(s: StoryState, slides: Slide[], selected: number): Partial<StoryState> {
   const project = { ...s.project, slides }
-  return { project, selected, selectedElement: null, t: slideStart(project, selected) }
+  return { project, selected, selectedElement: null, selectedKeyframe: null, t: slideStart(project, selected) }
 }
 
 /** Seconds into a slide at the playhead, within the slide. */
@@ -94,11 +109,15 @@ export const useStory = create<StoryState>()(
       project: sampleProject(),
       selected: 0,
       selectedElement: null,
+      selectedKeyframe: null,
       t: 0,
-      select: (selected) => set((s) => ({ selected, selectedElement: null, t: slideStart(s.project, selected) })),
-      selectElement: (selectedElement) => set({ selectedElement }),
+      playing: false,
+      select: (selected) => set((s) => ({ selected, selectedElement: null, selectedKeyframe: null, t: slideStart(s.project, selected) })),
+      selectElement: (selectedElement) => set({ selectedElement, selectedKeyframe: null }),
+      selectKeyframe: (selectedKeyframe) => set((s) => ({ selectedKeyframe, selectedElement: selectedKeyframe?.elementId ?? s.selectedElement })),
       seek: (t) => set({ t }),
-      setProject: (project) => ownStep(() => set({ project, selected: 0, selectedElement: null, t: 0 })),
+      setPlaying: (playing) => set({ playing }),
+      setProject: (project) => ownStep(() => set({ project, selected: 0, selectedElement: null, selectedKeyframe: null, t: 0 })),
       setSize: (size) => set((s) => ({ project: { ...s.project, size } })),
       setMusic: (music) => set((s) => ({ project: { ...s.project, music } })),
       updateSlide: (id, patch) =>
@@ -163,6 +182,7 @@ export const useStory = create<StoryState>()(
           set((s) => ({
             ...withElements(s, slideId, (els) => els.filter((el) => el.id !== id)),
             selectedElement: s.selectedElement === id ? null : s.selectedElement,
+            selectedKeyframe: s.selectedKeyframe?.elementId === id ? null : s.selectedKeyframe,
           })),
         ),
       moveElement: (slideId, from, to) =>
@@ -187,6 +207,21 @@ export const useStory = create<StoryState>()(
     },
   ),
 )
+
+/** The selected slide's span: its start, and its last frame (its end is the next slide's first frame). */
+export function slideBounds(s: Pick<StoryState, 'project' | 'selected'>): { start: number; last: number } {
+  const span = slideSpans(s.project)[s.selected]
+  const end = span?.end ?? storyDuration(s.project)
+  return { start: span?.start ?? 0, last: end - 1 / FPS }
+}
+
+/** Plays from the playhead, or from the card's start if the playhead isn't on it; or pauses. */
+export function togglePlay(): void {
+  const s = useStory.getState()
+  const { start, last } = slideBounds(s)
+  if (!s.playing && (s.t < start || s.t >= last)) s.seek(start)
+  s.setPlaying(!s.playing)
+}
 
 /** Starts a fresh undo history, for example after restoring a saved project. */
 export function resetHistory(): void {

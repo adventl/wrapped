@@ -59,11 +59,6 @@ export function setKeyframe(el: Element, setting: KeyframeSetting, t: number, fr
   return { ...el.keyframes, [setting]: next }
 }
 
-/** The element's keyframes with keyframe `index` of a setting changed. */
-export function changeKeyframe(el: Element, setting: KeyframeSetting, index: number, patch: Partial<Keyframe>): Element['keyframes'] {
-  return { ...el.keyframes, [setting]: (el.keyframes[setting] ?? []).map((k, i) => (i === index ? { ...k, ...patch } : k)) }
-}
-
 /** The element's keyframes without keyframe `index` of a setting. */
 export function deleteKeyframe(el: Element, setting: KeyframeSetting, index: number): Element['keyframes'] {
   return { ...el.keyframes, [setting]: (el.keyframes[setting] ?? []).filter((_, i) => i !== index) }
@@ -84,3 +79,40 @@ export function autoKeyframe(el: Element, patch: Partial<Element>, t: number): E
   }
   return { ...el, ...patch, keyframes } as Element
 }
+
+/** Whether a keyframe is at time t (and of `setting`, if given; else of any setting). */
+const isAt = (key: Keyframe, keySetting: KeyframeSetting, t: number, setting?: KeyframeSetting) =>
+  (!setting || keySetting === setting) && Math.abs(key.t - t) < KEYFRAME_EPSILON
+
+/** The element's keyframes with those at t (of `setting`, or of all settings) changed, for example moved to another time. */
+export function changeKeyframesAt(el: Element, t: number, patch: Partial<Keyframe>, setting?: KeyframeSetting): Element['keyframes'] {
+  return Object.fromEntries(Object.entries(el.keyframes).map(([s, keys]) => [s, keys.map((k) => (isAt(k, s as KeyframeSetting, t, setting) ? { ...k, ...patch } : k))]))
+}
+
+/** The element's keyframes without those at t (of `setting`, or of all settings). */
+export function deleteKeyframesAt(el: Element, t: number, setting?: KeyframeSetting): Element['keyframes'] {
+  return Object.fromEntries(Object.entries(el.keyframes).map(([s, keys]) => [s, keys.filter((k) => !isAt(k, s as KeyframeSetting, t, setting))]))
+}
+
+/** Every time the elements have a keyframe at, earliest first, without repeats. */
+export function keyframeTimes(elements: Element[]): number[] {
+  const times = elements.flatMap((el) => KEYFRAME_SETTINGS.flatMap((s) => (el.keyframes[s] ?? []).map((k) => k.t)))
+  return [...new Set(times)].sort((a, b) => a - b)
+}
+
+/** t, or the nearest of the sorted `times` if one is within `within` of it. A binary search, so it's cheap on every pointer move. */
+export function snap(t: number, times: number[], within: number): number {
+  let lo = 0
+  let hi = times.length
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1
+    if (times[mid] < t) lo = mid + 1
+    else hi = mid
+  }
+  // times[lo] is the first at or after t; times[lo - 1] the last before it.
+  const near = [times[lo - 1], times[lo]].filter((x) => x !== undefined && Math.abs(x - t) <= within)
+  return near.length ? near.reduce((a, b) => (Math.abs(a - t) <= Math.abs(b - t) ? a : b)) : t
+}
+
+/** How close, in screen px, a time has to be to a keyframe to snap to it. */
+export const SNAP_PX = 6
