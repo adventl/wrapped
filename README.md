@@ -10,6 +10,9 @@ Instagram story. Everything runs on your device; there is no backend.
   Playfair Display, all bundled and loaded only when used.
 - Emoji drawn with the bundled [Twemoji](https://github.com/jdecked/twemoji) font, so they
   look the same on every device (graphics © Twitter and contributors, CC-BY 4.0).
+- iPhone HEIC/HEIF photos, converted to JPEG on import. Browsers other than Safari use
+  [heic-to](https://github.com/hoppergee/heic-to) ([libheif](https://github.com/strukturag/libheif),
+  LGPL-3.0), downloaded only the first time a HEIC photo is picked.
 - A story editor with drag-to-reorder, undo and redo, autosave in the browser, and
   `.wrapped` project files (a ZIP of `project.json` plus `assets/`).
 - Music from your own audio file, mixed into MP4 exports.

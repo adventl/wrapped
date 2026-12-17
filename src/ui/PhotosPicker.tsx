@@ -53,7 +53,7 @@ export function PhotosPicker({ assetIds, max, onChange }: Props) {
             <Avatar src={assetUrl(id)} alt={`Photo ${i + 1}`} radius="sm" size={44} />
           </Indicator>
         ))}
-        <FileButton onChange={add} accept="image/*" multiple resetRef={resetFile}>
+        <FileButton onChange={add} accept="image/*,.heic,.heif" multiple resetRef={resetFile}>
           {(props) => (
             <Button {...props} variant="default" disabled={busy || assetIds.length >= max}>
               {busy ? 'Loading…' : 'Add photos'}
