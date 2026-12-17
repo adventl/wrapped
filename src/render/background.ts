@@ -7,8 +7,8 @@ import { drawCover } from './image'
 const DRIFT = 6
 /** As it breathes, the gradient squeezes and stretches by up to this fraction. */
 const PULSE = 0.25
-/** How much faster than normal each speed turns or breathes. */
-const SPEED: Record<Speed, number> = { off: 0, slow: 0.5, normal: 1, fast: 2 }
+/** How much faster than normal each speed turns or breathes (carousels use it too). */
+export const SPEED: Record<Speed, number> = { off: 0, slow: 0.5, normal: 1, fast: 2 }
 
 /** Ripple: this many soft rings at a time, each taking RIPPLE_SECONDS to spread from the centre to the corners and fade. */
 const RIPPLE_RINGS = 3

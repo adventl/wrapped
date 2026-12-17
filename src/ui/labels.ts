@@ -4,7 +4,10 @@ import type { Element, KeyframeSetting } from '../model/schema'
 export function elementName(el: Element): string {
   if (el.type === 'text') return el.text.trim() || 'Empty text'
   if (el.type === 'image') return el.assetId ? 'Image' : 'Image (none chosen)'
-  return el.icon || 'Icon'
+  if (el.type === 'icon') return el.icon || 'Icon'
+  if (el.type === 'progress') return `Progress ${el.value}%`
+  if (el.type === 'chart') return el.style === 'bar' ? 'Bar chart' : 'Line chart'
+  return `${el.type === 'carousel' ? 'Carousel' : 'Photo grid'} (${el.assetIds.length} photos)`
 }
 
 /** Names of the settings that can be keyframed. */

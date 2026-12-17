@@ -1,5 +1,17 @@
 import { ActionIcon, Button, Group, Menu, Stack, Text, UnstyledButton } from '@mantine/core'
-import { IconArrowDown, IconArrowUp, IconLetterT, IconPhoto, IconPlus, IconStar, IconTrash } from '@tabler/icons-react'
+import {
+  IconArrowDown,
+  IconArrowUp,
+  IconCarouselHorizontal,
+  IconChartBar,
+  IconLayoutGrid,
+  IconLetterT,
+  IconPhoto,
+  IconPlus,
+  IconProgress,
+  IconStar,
+  IconTrash,
+} from '@tabler/icons-react'
 import { useShallow } from 'zustand/react/shallow'
 import { MAX_ELEMENTS, type Element, type Slide } from '../model/schema'
 import { useStory } from '../store'
@@ -9,6 +21,10 @@ const TYPES = {
   text: { label: 'Text', Icon: IconLetterT },
   image: { label: 'Image', Icon: IconPhoto },
   icon: { label: 'Icon', Icon: IconStar },
+  progress: { label: 'Progress bar', Icon: IconProgress },
+  chart: { label: 'Chart', Icon: IconChartBar },
+  carousel: { label: 'Carousel', Icon: IconCarouselHorizontal },
+  grid: { label: 'Photo grid', Icon: IconLayoutGrid },
 } as const
 
 /** The elements of a card, front on top. Click one to open its settings below the list. */
