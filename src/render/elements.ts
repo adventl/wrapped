@@ -51,15 +51,24 @@ const SLOW_DOWN = 0.4
 const AVERAGE_SPEED = SPEED_UP / 2 + (1 - SPEED_UP - SLOW_DOWN) + SLOW_DOWN / 3
 /** Seconds a motion with no stop-on photo takes to reach full speed. */
 const SPEED_UP_SECONDS = 1
-/** At full speed, a grid highlight jumps every this many seconds. */
-const HOP_SECONDS = 0.3
+/** At full speed, a grid's spotlight glides to a nearby photo every this many seconds. */
+const HOP_SECONDS = 0.5
+/** How many cells away (across, down or diagonally) the spotlight's next photo can be. */
+const HOP_REACH = 2
 /** Seconds over which all of a grid's photos start to enter, at most. */
 const GRID_ENTER_SPREAD = 1.5
-/** By distance from the highlighted photo, in cells: how much bigger photos get and how dark. Farther ones are like the last. */
-const HIGHLIGHT_SCALE = [1.2, 1.08, 1]
-const HIGHLIGHT_DIM = [0, 0.25, 0.5]
-/** Share of the time between two jumps that photos take to grow, shrink, brighten or dim to their new level. */
-const HIGHLIGHT_BLEND = 0.5
+/** Size and darkening of grid photos outside the spotlight, and size of the one in its middle. */
+const REST_SCALE = 0.4
+const REST_DIM = 0.6
+const SPOT_SCALE = 1.15
+/** Photos up to SPOT_CORE cells from the spotlight's middle are fully lit; it fades out by SPOT_RADIUS cells. */
+const SPOT_CORE = 0.5
+const SPOT_RADIUS = 2.2
+/** Seconds the spotlight takes to fade in once the photos have entered. */
+const SPOT_IN_SECONDS = 0.5
+/** Once the spotlight stops, the stop-on photo grows to this size over LAND_SECONDS while the others go back to rest. */
+const LAND_SCALE = 2.5
+const LAND_SECONDS = 0.6
 
 export function textFont(el: Pick<TextElement, 'font' | 'bold' | 'size'>): string {
   const f = FONTS[el.font]
@@ -467,17 +476,25 @@ function hash(s: string): number {
   return h >>> 0
 }
 
+/** How many cells apart cells a and b of a grid are, counting diagonals as one. */
+function cellsApart(a: number, b: number, columns: number): number {
+  return Math.max(Math.abs((a % columns) - (b % columns)), Math.abs(Math.floor(a / columns) - Math.floor(b / columns)))
+}
+
 /**
- * Which of a grid's n cells is highlighted `age` seconds after the highlight starts.
- * It jumps to a random other cell, faster and faster up to one jump every HOP_SECONDS at `speed` 1 (times normal);
+ * Which of a grid's n cells the spotlight is heading for `age` seconds after it starts.
+ * It glides to a random other cell up to HOP_REACH away, faster and faster up to one every HOP_SECONDS at `speed` 1 (times normal);
  * at TOP_SPEED it lands on the stop-on photo at once, and at 0 it stays still;
- * with a stop-on photo, the jumps then slow down so the last one, `seconds` in, lands on it.
- * The jumps come from a sequence seeded by the element's id, so every frame (preview and export) agrees.
+ * with a stop-on photo, it then slows down so the last glide, `seconds` in, ends on it.
+ * The cells come from a sequence seeded by the element's id, so every frame (preview and export) agrees.
  */
-export function highlightedCell(n: number, stop: number, age: number, seconds: number, id: string, speed = 1): Highlight {
+export function highlightedCell(n: number, stop: number, age: number, seconds: number, id: string, speed = 1, columns = n): Highlight {
   if (n < 2) return { cell: 0, prev: 0, k: 1 }
   const random = seededRandom(hash(id))
-  const jumpFrom = (cell: number) => (cell + 1 + Math.floor(random() * (n - 1))) % n
+  const jumpFrom = (cell: number) => {
+    const near = Array.from({ length: n }, (_, i) => i).filter((i) => i !== cell && cellsApart(i, cell, columns) <= HOP_REACH)
+    return near[Math.floor(random() * near.length)]
+  }
   // The cells it visits, in order, and how many jumps along it is (fractions are part way to the next jump).
   const cells: number[] = []
   let jumps: number
@@ -494,10 +511,10 @@ export function highlightedCell(n: number, stop: number, age: number, seconds: n
   }
   const j = Math.min(Math.floor(jumps), cells.length - 1)
   const landed = j === cells.length - 1 && stop >= 0
-  return { cell: cells[j], prev: cells[Math.max(j - 1, 0)], k: j === 0 || landed ? 1 : clamp01((jumps - j) / HIGHLIGHT_BLEND) }
+  return { cell: cells[j], prev: cells[Math.max(j - 1, 0)], k: j === 0 || landed ? 1 : clamp01(jumps - j) }
 }
 
-/** The highlighted cell, the one before it, and how far (0 to 1) the photos have moved from the old one's look to the new one's. */
+/** The cell the spotlight is heading for, the one it left, and how far (0 to 1) it has glided between them. */
 export interface Highlight {
   cell: number
   prev: number
@@ -505,10 +522,10 @@ export interface Highlight {
 }
 
 /**
- * Photos in cells, row by row, each entering a little after the one before it.
- * Once all have entered, a highlight jumps from photo to photo at random, landing on
- * the stop-on photo if there is one. The highlighted photo is the biggest and not
- * dimmed; its neighbours are a little bigger and a little dimmed; the rest are dimmed.
+ * Small, dimmed photos in cells, row by row, each entering a little after the one before it.
+ * Once all have entered, a spotlight fades in and glides from photo to photo: photos near
+ * its middle grow to full size and light up. If there is a stop-on photo, the spotlight
+ * stops on it, then that photo grows big while the others go back to rest.
  */
 function drawGrid(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext): void {
   const w = el.width * safeWidth(rc)
@@ -520,18 +537,27 @@ function drawGrid(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext): voi
   const h = rows * cellH + (rows - 1) * el.gap
   // Many photos enter closer together, so they all start within GRID_ENTER_SPREAD.
   const stagger = Math.min(STAGGER, GRID_ENTER_SPREAD / Math.max(photos.length - 1, 1))
-  // The highlight starts once every photo has entered.
-  const highlightFrom = el.start + (photos.length - 1) * stagger + ENTER_SECONDS
-  const lit = t >= highlightFrom ? highlightedCell(photos.length, stopIndex(el), t - highlightFrom, motionSeconds(el, highlightFrom), el.id, speedOf(el)) : null
-  // How many cells photo i is from cell c, counting diagonals as one, up to the last level.
-  const away = (i: number, c: number) =>
-    Math.min(Math.max(Math.abs((i % el.columns) - (c % el.columns)), Math.abs(Math.floor(i / el.columns) - Math.floor(c / el.columns))), HIGHLIGHT_SCALE.length - 1)
-  // Each photo's size and dimming, eased from its level around the previous cell to its level around the new one.
+  // The spotlight starts once every photo has entered.
+  const spotFrom = el.start + (photos.length - 1) * stagger + ENTER_SECONDS
+  const stop = stopIndex(el)
+  const seconds = motionSeconds(el, spotFrom)
+  const lit = highlightedCell(photos.length, stop, Math.max(t - spotFrom, 0), seconds, el.id, speedOf(el), el.columns)
+  // The spotlight's middle, in cells, part way along its glide.
+  const colOf = (i: number) => i % el.columns
+  const rowOf = (i: number) => Math.floor(i / el.columns)
+  const col = colOf(lit.prev) + (colOf(lit.cell) - colOf(lit.prev)) * lit.k
+  const row = rowOf(lit.prev) + (rowOf(lit.cell) - rowOf(lit.prev)) * lit.k
+  const fadeIn = clamp01((t - spotFrom) / SPOT_IN_SECONDS)
+  // How far it has landed on the stop-on photo; at top speed it is there at once.
+  const landAt = spotFrom + (speedOf(el) >= TOP_SPEED ? 0 : seconds)
+  const land = stop >= 0 && speedOf(el) > 0 ? easings.easeOutCubic(clamp01((t - landAt) / LAND_SECONDS)) : 0
+  // Each photo's size and dimming: how much light it gets falls off with its distance from the spotlight's middle.
   const look = photos.map((_, i) => {
-    if (!lit) return { scale: 1, dim: 0 }
-    const e = easings.easeOutCubic(lit.k)
-    const [from, to] = [away(i, lit.prev), away(i, lit.cell)]
-    return { scale: HIGHLIGHT_SCALE[from] + (HIGHLIGHT_SCALE[to] - HIGHLIGHT_SCALE[from]) * e, dim: HIGHLIGHT_DIM[from] + (HIGHLIGHT_DIM[to] - HIGHLIGHT_DIM[from]) * e }
+    const d = Math.hypot(colOf(i) - col, rowOf(i) - row)
+    const u = clamp01((d - SPOT_CORE) / (SPOT_RADIUS - SPOT_CORE))
+    const light = fadeIn * (1 - u * u * (3 - 2 * u)) * (i === stop ? 1 : 1 - land)
+    const scale = REST_SCALE + (SPOT_SCALE - REST_SCALE) * light + (i === stop ? (LAND_SCALE - SPOT_SCALE) * land : 0)
+    return { scale, dim: REST_DIM * (1 - light) }
   })
   // Smaller photos are drawn first, so bigger ones overlap them.
   const order = photos.map((_, i) => i).sort((a, b) => look[a].scale - look[b].scale)

@@ -73,7 +73,7 @@ export function Configuration() {
                   label={null}
                   min={SLIDE_MIN_SECONDS}
                   max={SLIDE_MAX_SECONDS}
-                  step={0.5}
+                  step={1}
                   value={s.slide.duration}
                   onChange={(duration) => s.updateSlide(s.slide.id, { duration })}
                 />
