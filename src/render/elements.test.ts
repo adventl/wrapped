@@ -118,20 +118,31 @@ describe('drawing the other element types', () => {
 
 describe('grid highlight', () => {
   it('lands on the stop-on photo and stays there', () => {
-    expect(highlightedCell(9, 4, 3, 3, 'el')).toBe(4)
-    expect(highlightedCell(9, 4, 10, 3, 'el')).toBe(4)
+    expect(highlightedCell(9, 4, 3, 3, 'el')).toEqual({ cell: 4, prev: expect.any(Number), k: 1 })
+    expect(highlightedCell(9, 4, 10, 3, 'el').cell).toBe(4)
   })
 
   it('moves to another cell on every jump at full speed, the same way every time', () => {
     // Full speed (a jump every 0.3 s) is reached after 1 s.
-    const at = (j: number) => highlightedCell(4, -1, 1.01 + j * 0.3, 3, 'el')
+    const at = (j: number) => highlightedCell(4, -1, 1.01 + j * 0.3, 3, 'el').cell
     const cells = Array.from({ length: 30 }, (_, j) => at(j))
     cells.slice(1).forEach((cell, j) => expect(cell).not.toBe(cells[j]))
     expect(Array.from({ length: 30 }, (_, j) => at(j))).toEqual(cells)
   })
 
+  it('jumps twice as often at speed 2', () => {
+    const count = (speed: number) => new Set(Array.from({ length: 40 }, (_, j) => highlightedCell(9, -1, 1 + j * 0.05, 3, 'el', speed).prev + ':' + highlightedCell(9, -1, 1 + j * 0.05, 3, 'el', speed).cell)).size
+    expect(count(2)).toBeGreaterThan(count(1))
+  })
+
+  it('eases photos from the old highlight to the new one after each jump', () => {
+    // At full speed (from 1 s in) jump m happens at 0.5 + 0.3m s; halfway to the next, the change has finished.
+    expect(highlightedCell(9, -1, 0.51 + 0.3 * 5, 3, 'el').k).toBeLessThan(0.2)
+    expect(highlightedCell(9, -1, 0.51 + 0.3 * 5 + 0.16, 3, 'el').k).toBe(1)
+  })
+
   it('jumps slowly at first and last, fastest in between', () => {
-    const cells = Array.from({ length: 101 }, (_, j) => highlightedCell(9, 4, (j / 100) * 10, 10, 'el'))
+    const cells = Array.from({ length: 101 }, (_, j) => highlightedCell(9, 4, (j / 100) * 10, 10, 'el').cell)
     const changes = (from: number, to: number) => cells.slice(from, to).filter((c, j) => c !== cells[from + j - 1] && from + j > 0).length
     expect(changes(1, 21)).toBeLessThan(changes(40, 60))
     expect(changes(81, 101)).toBeLessThan(changes(40, 60))

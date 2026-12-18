@@ -1,10 +1,11 @@
 import { Input, NumberInput, SegmentedControl, Slider } from '@mantine/core'
-import { MAX_COLUMNS, MAX_PHOTOS, SPEEDS, type ImageElement, type ImageLayout } from '../model/schema'
+import { MAX_COLUMNS, MAX_IMAGE_SPEED, MAX_PHOTOS, type ImageElement, type ImageLayout } from '../model/schema'
 import type { FormParts } from './ElementForm'
 import { ImagePicker } from './ImagePicker'
 import { PhotosPicker } from './PhotosPicker'
 
-const capitalise = (s: string) => s[0].toUpperCase() + s.slice(1)
+/** What the speed slider is called in each moving layout. */
+const SPEED_LABEL: Record<ImageLayout, string> = { single: '', grid: 'Highlight speed', carousel: 'Turn speed', slide: 'Slide speed' }
 
 /** The settings of an Image element, by section: its layout decides which apply. */
 export function imageParts(element: ImageElement, onChange: (patch: Partial<ImageElement>) => void): FormParts {
@@ -69,23 +70,26 @@ export function imageParts(element: ImageElement, onChange: (patch: Partial<Imag
       </>
     ),
     animation:
-      layout === 'grid' ? (
-        <Input.Wrapper label="Entrance">
-          <SegmentedControl
-            fullWidth
-            value={element.entrance}
-            onChange={(entrance) => onChange({ entrance: entrance as ImageElement['entrance'] })}
-            data={[
-              { value: 'pop', label: 'Pop' },
-              { value: 'fade', label: 'Fade' },
-              { value: 'flip', label: 'Flip' },
-            ]}
-          />
-        </Input.Wrapper>
-      ) : layout !== 'single' ? (
-        <Input.Wrapper label={layout === 'carousel' ? 'Turn speed' : 'Slide speed'}>
-          <SegmentedControl fullWidth value={element.speed} onChange={(speed) => onChange({ speed: speed as ImageElement['speed'] })} data={SPEEDS.map((v) => ({ value: v, label: capitalise(v) }))} />
-        </Input.Wrapper>
+      layout !== 'single' ? (
+        <>
+          {layout === 'grid' && (
+            <Input.Wrapper label="Entrance">
+              <SegmentedControl
+                fullWidth
+                value={element.entrance}
+                onChange={(entrance) => onChange({ entrance: entrance as ImageElement['entrance'] })}
+                data={[
+                  { value: 'pop', label: 'Pop' },
+                  { value: 'fade', label: 'Fade' },
+                  { value: 'flip', label: 'Flip' },
+                ]}
+              />
+            </Input.Wrapper>
+          )}
+          <Input.Wrapper label={`${SPEED_LABEL[layout]}: ${element.speed ? `${element.speed}×` : 'Off'}`}>
+            <Slider thumbLabel={SPEED_LABEL[layout]} label={null} min={0} max={MAX_IMAGE_SPEED} step={0.25} value={element.speed} onChange={(speed) => onChange({ speed })} />
+          </Input.Wrapper>
+        </>
       ) : undefined,
   }
 }

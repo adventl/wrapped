@@ -3,7 +3,6 @@ import { LINE_HEIGHT } from '../model/templates'
 import type { ChartElement, Element, IconElement, ImageElement, Slide, TextElement } from '../model/schema'
 import { drawEntering, entranceTween, pausedTimeline } from './anim'
 import { safeHeight, safeWidth, type Ctx, type RenderContext } from './context'
-import { SPEED } from './background'
 import { clamp01, countEase, easings } from './easing'
 import { animatedElement, hasKeyframes } from './keyframes'
 import { iconPaths, loadIcons, usesIcons } from './icons'
@@ -48,11 +47,11 @@ const SPEED_UP_SECONDS = 1
 const HOP_SECONDS = 0.3
 /** Seconds over which all of a grid's photos start to enter, at most. */
 const GRID_ENTER_SPREAD = 1.5
-/** A grid highlight's outline width in px. */
-const HIGHLIGHT_LINE = 10
 /** By distance from the highlighted photo, in cells: how much bigger photos get and how dark. Farther ones are like the last. */
-const HIGHLIGHT_SCALE = [1.15, 1.06, 1]
+const HIGHLIGHT_SCALE = [1.2, 1.08, 1]
 const HIGHLIGHT_DIM = [0, 0.25, 0.5]
+/** Share of the time between two jumps that photos take to grow, shrink, brighten or dim to their new level. */
+const HIGHLIGHT_BLEND = 0.5
 
 export function textFont(el: Pick<TextElement, 'font' | 'bold' | 'size'>): string {
   const f = FONTS[el.font]
@@ -337,7 +336,7 @@ function drawCarousel(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext):
   // The ring's radius, wider by the gap: none for one photo, so it just sits there.
   const ring = n > 1 ? photoW * 0.8 + el.gap : 0
   const stop = stopIndex(el)
-  const perSecond = (CAROUSEL_TURN * SPEED[el.speed] * Math.PI) / 180
+  const perSecond = (CAROUSEL_TURN * el.speed * Math.PI) / 180
   const turn = stop < 0 ? freeTravel(t - el.start, perSecond) : carouselLanding(el, n, stop, t, perSecond)
   const items = photos
     .map((img, i) => {
@@ -389,7 +388,7 @@ function drawSlide(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext): vo
   const photos = el.assetIds.length ? el.assetIds.map((id) => rc.images[id]) : Array(CAROUSEL_PLACEHOLDERS).fill(undefined)
   const pitch = photoW + el.gap
   const stop = stopIndex(el)
-  const perSecond = SLIDE_PHOTOS * SPEED[el.speed]
+  const perSecond = SLIDE_PHOTOS * el.speed
   // How many photos along the strip has moved.
   const moved = stop < 0 ? freeTravel(t - el.start, perSecond) : slideLanding(el, stop, t, perSecond)
   // The box holds the middle photo and its two neighbours; the strip runs past it.
@@ -435,25 +434,38 @@ function hash(s: string): number {
 
 /**
  * Which of a grid's n cells is highlighted `age` seconds after the highlight starts.
- * It jumps to a random other cell, faster and faster up to one jump every HOP_SECONDS;
+ * It jumps to a random other cell, faster and faster up to one jump every HOP_SECONDS at `speed` 1;
  * with a stop-on photo, the jumps then slow down so the last one, `seconds` in, lands on it.
  * The jumps come from a sequence seeded by the element's id, so every frame (preview and export) agrees.
  */
-export function highlightedCell(n: number, stop: number, age: number, seconds: number, id: string): number {
-  if (n < 2) return 0
+export function highlightedCell(n: number, stop: number, age: number, seconds: number, id: string, speed = 1): Highlight {
+  if (n < 2) return { cell: 0, prev: 0, k: 1 }
   const random = seededRandom(hash(id))
   const jumpFrom = (cell: number) => (cell + 1 + Math.floor(random() * (n - 1))) % n
+  // The cells it visits, in order, and how many jumps along it is (fractions are part way to the next jump).
+  const cells: number[] = []
+  let jumps: number
   if (stop < 0) {
-    let cell = Math.floor(random() * n)
-    for (let j = Math.floor(freeTravel(age, 1 / HOP_SECONDS)); j > 0; j--) cell = jumpFrom(cell)
-    return cell
+    jumps = freeTravel(age, speed / HOP_SECONDS)
+    cells.push(Math.floor(random() * n))
+    while (cells.length <= jumps) cells.push(jumpFrom(cells[cells.length - 1]))
+  } else {
+    const hops = Math.max(1, Math.round((seconds * AVERAGE_SPEED * speed) / HOP_SECONDS))
+    jumps = speed ? hops * stoppingEase(age / seconds) : hops
+    // Walk back from the stop, so the cells before it are random too.
+    cells.unshift(stop)
+    while (cells.length <= hops) cells.unshift(jumpFrom(cells[0]))
   }
-  const hops = Math.max(1, Math.round((seconds * AVERAGE_SPEED) / HOP_SECONDS))
-  const jumps = Math.floor(hops * stoppingEase(age / seconds))
-  // Walk back from the stop, so the cells before it are random too.
-  let cell = stop
-  for (let j = hops; j > jumps; j--) cell = jumpFrom(cell)
-  return cell
+  const j = Math.min(Math.floor(jumps), cells.length - 1)
+  const landed = j === cells.length - 1 && stop >= 0
+  return { cell: cells[j], prev: cells[Math.max(j - 1, 0)], k: j === 0 || landed ? 1 : clamp01((jumps - j) / HIGHLIGHT_BLEND) }
+}
+
+/** The highlighted cell, the one before it, and how far (0 to 1) the photos have moved from the old one's look to the new one's. */
+export interface Highlight {
+  cell: number
+  prev: number
+  k: number
 }
 
 /**
@@ -474,12 +486,19 @@ function drawGrid(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext): voi
   const stagger = Math.min(STAGGER, GRID_ENTER_SPREAD / Math.max(photos.length - 1, 1))
   // The highlight starts once every photo has entered.
   const highlightFrom = el.start + (photos.length - 1) * stagger + ENTER_SECONDS
-  const lit = t >= highlightFrom ? highlightedCell(photos.length, stopIndex(el), t - highlightFrom, motionSeconds(el, highlightFrom), el.id) : -1
-  // How many cells away from the highlighted one each photo is, counting diagonals as one; 0 with no highlight.
-  const away = (i: number) =>
-    lit < 0 ? 0 : Math.min(Math.max(Math.abs((i % el.columns) - (lit % el.columns)), Math.abs(Math.floor(i / el.columns) - Math.floor(lit / el.columns))), HIGHLIGHT_SCALE.length - 1)
-  // Farther photos are drawn first, so nearer, bigger ones overlap them.
-  const order = photos.map((_, i) => i).sort((a, b) => away(b) - away(a))
+  const lit = t >= highlightFrom ? highlightedCell(photos.length, stopIndex(el), t - highlightFrom, motionSeconds(el, highlightFrom), el.id, el.speed) : null
+  // How many cells photo i is from cell c, counting diagonals as one, up to the last level.
+  const away = (i: number, c: number) =>
+    Math.min(Math.max(Math.abs((i % el.columns) - (c % el.columns)), Math.abs(Math.floor(i / el.columns) - Math.floor(c / el.columns))), HIGHLIGHT_SCALE.length - 1)
+  // Each photo's size and dimming, eased from its level around the previous cell to its level around the new one.
+  const look = photos.map((_, i) => {
+    if (!lit) return { scale: 1, dim: 0 }
+    const e = easings.easeOutCubic(lit.k)
+    const [from, to] = [away(i, lit.prev), away(i, lit.cell)]
+    return { scale: HIGHLIGHT_SCALE[from] + (HIGHLIGHT_SCALE[to] - HIGHLIGHT_SCALE[from]) * e, dim: HIGHLIGHT_DIM[from] + (HIGHLIGHT_DIM[to] - HIGHLIGHT_DIM[from]) * e }
+  })
+  // Smaller photos are drawn first, so bigger ones overlap them.
+  const order = photos.map((_, i) => i).sort((a, b) => look[a].scale - look[b].scale)
   placed(
     ctx,
     el,
@@ -494,10 +513,10 @@ function drawGrid(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext): voi
         if (!k) return
         const x = left + (i % el.columns) * (cell + el.gap)
         const y = top + Math.floor(i / el.columns) * (cellH + el.gap)
-        const level = away(i)
+        const { scale, dim } = look[i]
         ctx.save()
         ctx.translate(x + cell / 2, y + cellH / 2)
-        if (lit >= 0) ctx.scale(HIGHLIGHT_SCALE[level], HIGHLIGHT_SCALE[level])
+        ctx.scale(scale, scale)
         if (el.entrance === 'pop') {
           const s = easings.easeOutBack(k)
           ctx.scale(s, s)
@@ -509,16 +528,10 @@ function drawGrid(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext): voi
           ctx.scale(easings.easeOutCubic(k), 1)
         }
         drawImageBox(ctx, img, -cell / 2, -cellH / 2, cell, cellH, el.radius, PLACEHOLDER)
-        if (lit >= 0) {
+        if (dim) {
           roundedRect(ctx, -cell / 2, -cellH / 2, cell, cellH, el.radius)
-          if (i === lit) {
-            ctx.strokeStyle = '#ffffff'
-            ctx.lineWidth = HIGHLIGHT_LINE
-            ctx.stroke()
-          } else {
-            ctx.fillStyle = `rgba(0, 0, 0, ${HIGHLIGHT_DIM[level]})`
-            ctx.fill()
-          }
+          ctx.fillStyle = `rgba(0, 0, 0, ${dim})`
+          ctx.fill()
         }
         ctx.restore()
       })
