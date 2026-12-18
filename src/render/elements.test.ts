@@ -94,10 +94,16 @@ describe('drawing the other element types', () => {
     expect(hitOfElement(chartElement({ width: 0.5, height: 300 }))).toMatchObject({ w: 450, h: 300 + 2 * 40 * 1.15 })
   })
 
-  it('lays a photo grid out in rows of square cells', () => {
-    const hit = hitOfElement(imageElement({ layout: 'grid', width: 1, columns: 2, gap: 100, assetIds: ['a', 'b', 'c'] }))
+  it('lays a photo grid out in rows of cells of its shape', () => {
+    const hit = hitOfElement(imageElement({ layout: 'grid', shape: 'square', width: 1, columns: 2, gap: 100, assetIds: ['a', 'b', 'c'] }))
     // Cells are (900 - 100) / 2 = 400 px; three photos take two rows.
     expect(hit).toMatchObject({ w: 900, h: 400 * 2 + 100 })
+    expect(hitOfElement(imageElement({ layout: 'grid', shape: 'rectangle', width: 1, columns: 2, gap: 100, assetIds: ['a', 'b', 'c'] })).h).toBe(500 * 2 + 100)
+  })
+
+  it('crops a single image to a square or rectangle shape', () => {
+    expect(hitOfElement(imageElement({ shape: 'square', width: 0.5 }))).toMatchObject({ w: 450, h: 450 })
+    expect(hitOfElement(imageElement({ shape: 'rectangle', width: 0.5 }))).toMatchObject({ w: 450, h: 450 * 1.25 })
   })
 
   it('widens a carousel by its ring and gap, unless it holds one photo', () => {
@@ -116,9 +122,18 @@ describe('grid highlight', () => {
     expect(highlightedCell(9, 4, 10, 3, 'el')).toBe(4)
   })
 
-  it('moves to another cell on every jump, the same way every time', () => {
-    const cells = Array.from({ length: 30 }, (_, j) => highlightedCell(4, -1, j * 0.3, 3, 'el'))
+  it('moves to another cell on every jump at full speed, the same way every time', () => {
+    // Full speed (a jump every 0.3 s) is reached after 1 s.
+    const at = (j: number) => highlightedCell(4, -1, 1.01 + j * 0.3, 3, 'el')
+    const cells = Array.from({ length: 30 }, (_, j) => at(j))
     cells.slice(1).forEach((cell, j) => expect(cell).not.toBe(cells[j]))
-    expect(Array.from({ length: 30 }, (_, j) => highlightedCell(4, -1, j * 0.3, 3, 'el'))).toEqual(cells)
+    expect(Array.from({ length: 30 }, (_, j) => at(j))).toEqual(cells)
+  })
+
+  it('jumps slowly at first and last, fastest in between', () => {
+    const cells = Array.from({ length: 101 }, (_, j) => highlightedCell(9, 4, (j / 100) * 10, 10, 'el'))
+    const changes = (from: number, to: number) => cells.slice(from, to).filter((c, j) => c !== cells[from + j - 1] && from + j > 0).length
+    expect(changes(1, 21)).toBeLessThan(changes(40, 60))
+    expect(changes(81, 101)).toBeLessThan(changes(40, 60))
   })
 })

@@ -2,6 +2,11 @@ import { addAsset } from './assets'
 
 /** Imported images are downscaled to at most this many pixels on the long side, to save memory. */
 export const MAX_IMAGE_SIDE = 2160
+/**
+ * Photos for a grid, carousel or slide are smaller still: a 4:5 photo the card's full width is 1080 × 1350.
+ * This keeps 50 decoded photos to a few hundred MB.
+ */
+export const MAX_PHOTO_SIDE = 1350
 
 /** The size that fits within max x max, keeping the aspect ratio and never upscaling. */
 export function fitWithin(width: number, height: number, max: number): { width: number; height: number } {
@@ -29,10 +34,10 @@ async function decode(file: File): Promise<ImageBitmap> {
   }
 }
 
-/** Reads an image from the device, downscales it if needed and stores it. Returns its asset id. HEIC is stored as JPEG. */
-export async function importImage(file: File): Promise<string> {
+/** Reads an image from the device, downscales it to `maxSide` if needed and stores it. Returns its asset id. HEIC is stored as JPEG. */
+export async function importImage(file: File, maxSide = MAX_IMAGE_SIDE): Promise<string> {
   const bitmap = await decode(file)
-  const size = fitWithin(bitmap.width, bitmap.height, MAX_IMAGE_SIDE)
+  const size = fitWithin(bitmap.width, bitmap.height, maxSide)
   const keepsOriginal = size.width === bitmap.width && ['image/jpeg', 'image/png', 'image/webp'].includes(file.type)
   if (keepsOriginal) {
     bitmap.close()

@@ -45,6 +45,7 @@ export function imageElement(fields: Partial<ImageElement> = {}): ImageElement {
     layout: 'single',
     assetIds: [],
     width: 0.5,
+    shape: 'original',
     radius: 24,
     columns: 3,
     gap: 16,

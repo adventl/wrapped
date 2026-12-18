@@ -29,23 +29,30 @@ const CHART_LABEL = { font: 'figtree', bold: true, size: 40 } as const
 const CHART_LINE = 8
 /** A carousel at normal speed turns this many degrees per second. */
 const CAROUSEL_TURN = 45
-/** Photos of a carousel are 4:5, like Instagram's portrait posts. */
-const CAROUSEL_ASPECT = 1.25
+/** Height over width of a Rectangle photo: 4:5, like Instagram's portrait posts. */
+const RECTANGLE_ASPECT = 1.25
 /** How many placeholders an empty carousel or slide shows. */
 const CAROUSEL_PLACEHOLDERS = 3
 /** A slide at normal speed moves this many photos along per second. */
 const SLIDE_PHOTOS = 1
-/** Seconds a carousel, slide or grid highlight takes to land on its stop-on photo, at most. */
-const LAND_SECONDS = 3
-/** Seconds it stays landed before the element ends, at least, where the element is long enough. */
+/** Seconds a carousel, slide or grid highlight stays on its stop-on photo before the element ends, at least, where the element is long enough. */
 const HOLD_SECONDS = 1
-/** How many times a grid highlight jumps before it lands on the stop-on photo. */
-const GRID_HOPS = 10
-/** With no stop-on photo, a grid highlight jumps every this many seconds. */
+/** Shares of a stopping motion's time spent speeding up and slowing down; in between it runs at full speed. */
+const SPEED_UP = 0.25
+const SLOW_DOWN = 0.4
+/** A stopping motion's average speed, as a share of its full speed. */
+const AVERAGE_SPEED = SPEED_UP / 2 + (1 - SPEED_UP - SLOW_DOWN) + SLOW_DOWN / 3
+/** Seconds a motion with no stop-on photo takes to reach full speed. */
+const SPEED_UP_SECONDS = 1
+/** At full speed, a grid highlight jumps every this many seconds. */
 const HOP_SECONDS = 0.3
-/** A grid highlight's outline width in px, and how dark the other photos get. */
+/** Seconds over which all of a grid's photos start to enter, at most. */
+const GRID_ENTER_SPREAD = 1.5
+/** A grid highlight's outline width in px. */
 const HIGHLIGHT_LINE = 10
-const HIGHLIGHT_DIM = 0.5
+/** By distance from the highlighted photo, in cells: how much bigger photos get and how dark. Farther ones are like the last. */
+const HIGHLIGHT_SCALE = [1.15, 1.06, 1]
+const HIGHLIGHT_DIM = [0, 0.25, 0.5]
 
 export function textFont(el: Pick<TextElement, 'font' | 'bold' | 'size'>): string {
   const f = FONTS[el.font]
@@ -149,8 +156,8 @@ function drawImage(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext): vo
   if (el.layout === 'slide') return drawSlide(ctx, el, t, rc)
   const img = el.assetIds.length ? rc.images[el.assetIds[0]] : undefined
   const w = el.width * safeWidth(rc)
-  // Without an image yet, a square placeholder.
-  const h = img ? (w * img.height) / img.width : w
+  // Original shape without an image yet: a square placeholder.
+  const h = el.shape !== 'original' ? w * aspect(el) : img ? (w * img.height) / img.width : w
   placed(ctx, el, t, rc, w, h, (left, top) => drawImageBox(ctx, img, left, top, w, h, el.radius, PLACEHOLDER))
 }
 
@@ -284,19 +291,37 @@ function stopIndex(el: ImageElement): number {
   return el.stopOn ? el.assetIds.indexOf(el.stopOn) : -1
 }
 
-/** Seconds the motion takes to land on the stop-on photo when it starts at `from`, so it holds there until the element ends. */
-function landSeconds(el: ImageElement, from: number): number {
-  return Math.max(Math.min(LAND_SECONDS, el.end - from - HOLD_SECONDS), 0.5)
+/** Height over width of each photo, by shape. Only Single draws 'original'; elsewhere it falls back to a rectangle. */
+function aspect(el: ImageElement): number {
+  return el.shape === 'square' ? 1 : RECTANGLE_ASPECT
+}
+
+/** Seconds a stopping motion that starts at `from` has to land, so it holds on the stop-on photo until the element ends. */
+function motionSeconds(el: ImageElement, from: number): number {
+  return Math.max(el.end - from - HOLD_SECONDS, 0.5)
+}
+
+/** How far a motion with no stop has gone `age` seconds in: it speeds up to `perSecond` units a second, then keeps going. */
+function freeTravel(age: number, perSecond: number): number {
+  const a = SPEED_UP_SECONDS
+  return perSecond * (age < a ? (age * age) / (2 * a) : age - a / 2)
 }
 
 /**
- * How far a moving layout has gone `age` seconds in, in its own unit, at `perSecond` units a second.
- * With a stop, it slows down over `land` seconds to end exactly on `stopAt`, having run as far as
- * `land` seconds at full speed would take it; without one (stopAt null), it keeps going.
+ * How far a stopping motion has gone, 0 to 1, at `u` (0 to 1) of its time: it speeds up,
+ * runs at full speed, then slows down onto its end, without any jump in speed.
  */
-function travel(age: number, perSecond: number, stopAt: number | null, land: number): number {
-  if (stopAt === null) return perSecond * age
-  return stopAt - perSecond * land * (1 - easings.easeOutCubic(clamp01(age / land)))
+function stoppingEase(u: number): number {
+  u = clamp01(u)
+  const cruise = 1 - SPEED_UP - SLOW_DOWN
+  // Distance in units of full speed × the motion's time.
+  const d =
+    u < SPEED_UP
+      ? (u * u) / (2 * SPEED_UP)
+      : u < SPEED_UP + cruise
+        ? SPEED_UP / 2 + (u - SPEED_UP)
+        : SPEED_UP / 2 + cruise + (SLOW_DOWN / 3) * easings.easeOutCubic((u - SPEED_UP - cruise) / SLOW_DOWN)
+  return d / AVERAGE_SPEED
 }
 
 /**
@@ -306,14 +331,14 @@ function travel(age: number, perSecond: number, stopAt: number | null, land: num
  */
 function drawCarousel(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext): void {
   const photoW = el.width * safeWidth(rc)
-  const photoH = photoW * CAROUSEL_ASPECT
+  const photoH = photoW * aspect(el)
   const photos = el.assetIds.length ? el.assetIds.map((id) => rc.images[id]) : Array(CAROUSEL_PLACEHOLDERS).fill(undefined)
   const n = photos.length
   // The ring's radius, wider by the gap: none for one photo, so it just sits there.
   const ring = n > 1 ? photoW * 0.8 + el.gap : 0
   const stop = stopIndex(el)
-  // Photo i faces front when the turn is -2πi/n.
-  const turn = travel(t - el.start, (CAROUSEL_TURN * SPEED[el.speed] * Math.PI) / 180, stop < 0 ? null : (-2 * Math.PI * stop) / n, landSeconds(el, el.start))
+  const perSecond = (CAROUSEL_TURN * SPEED[el.speed] * Math.PI) / 180
+  const turn = stop < 0 ? freeTravel(t - el.start, perSecond) : carouselLanding(el, n, stop, t, perSecond)
   const items = photos
     .map((img, i) => {
       const a = turn + (2 * Math.PI * i) / n
@@ -340,27 +365,55 @@ function drawCarousel(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext):
 }
 
 /**
- * 4:5 photos in a row that slides to the left, starting with the first photo in
+ * How far the ring of n photos has turned at `t` when it stops on photo `stop`: it starts with
+ * the first photo at the front and turns as many whole extra turns as full speed allows.
+ */
+function carouselLanding(el: ImageElement, n: number, stop: number, t: number, perSecond: number): number {
+  const seconds = motionSeconds(el, el.start)
+  // Photo i faces front when the turn is -2πi/n, give or take whole turns.
+  const round = 2 * Math.PI
+  const end = (((-round * stop) / n) % round + round) % round
+  const turns = Math.max(end ? 0 : 1, Math.round((perSecond * seconds * AVERAGE_SPEED - end) / round))
+  if (!perSecond) return end
+  return (end + round * turns) * stoppingEase((t - el.start) / seconds)
+}
+
+/**
+ * Photos in a row that slides to the left, starting with the first photo in
  * the middle, so each photo passes once and never comes back. With a stop-on
- * photo, the strip slides in from the right and slows down until that photo is
- * in the middle.
+ * photo, the strip speeds up and slows down until that photo is in the middle.
  */
 function drawSlide(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext): void {
   const photoW = el.width * safeWidth(rc)
-  const photoH = photoW * CAROUSEL_ASPECT
+  const photoH = photoW * aspect(el)
   const photos = el.assetIds.length ? el.assetIds.map((id) => rc.images[id]) : Array(CAROUSEL_PLACEHOLDERS).fill(undefined)
   const pitch = photoW + el.gap
   const stop = stopIndex(el)
+  const perSecond = SLIDE_PHOTOS * SPEED[el.speed]
   // How many photos along the strip has moved.
-  const moved = travel(t - el.start, SLIDE_PHOTOS * SPEED[el.speed], stop < 0 ? null : stop, landSeconds(el, el.start))
+  const moved = stop < 0 ? freeTravel(t - el.start, perSecond) : slideLanding(el, stop, t, perSecond)
   // The box holds the middle photo and its two neighbours; the strip runs past it.
   const w = photoW + 2 * pitch
   placed(ctx, el, t, rc, w, photoH, (left, top) => {
     photos.forEach((img, i) => {
       const x = left + pitch + (i - moved) * pitch
+      // Only the photos on the card are drawn.
+      if (x + photoW < -rc.width || x > 2 * rc.width) return
       drawImageBox(ctx, img, x, top, photoW, photoH, el.radius, PLACEHOLDER)
     })
   })
+}
+
+/**
+ * How many photos along a slide has moved at `t` when it stops on photo `stop`. It starts with
+ * the first photo in the middle (or, to stop on the first, one photo to the right of it) and is
+ * never faster than full speed, so it may land early and hold longer.
+ */
+function slideLanding(el: ImageElement, stop: number, t: number, perSecond: number): number {
+  const distance = Math.max(stop, 1)
+  if (!perSecond) return stop
+  const seconds = Math.min(motionSeconds(el, el.start), distance / (perSecond * AVERAGE_SPEED))
+  return stop - distance + distance * stoppingEase((t - el.start) / seconds)
 }
 
 /** A seeded random number generator (mulberry32): the same seed always gives the same numbers. */
@@ -382,42 +435,51 @@ function hash(s: string): number {
 
 /**
  * Which of a grid's n cells is highlighted `age` seconds after the highlight starts.
- * It jumps to a random other cell every HOP_SECONDS; with a stop-on photo, the jumps
- * slow down over `land` seconds and the last one lands on it. The jumps come from a
- * sequence seeded by the element's id, so every frame (preview and export) agrees.
+ * It jumps to a random other cell, faster and faster up to one jump every HOP_SECONDS;
+ * with a stop-on photo, the jumps then slow down so the last one, `seconds` in, lands on it.
+ * The jumps come from a sequence seeded by the element's id, so every frame (preview and export) agrees.
  */
-export function highlightedCell(n: number, stop: number, age: number, land: number, id: string): number {
+export function highlightedCell(n: number, stop: number, age: number, seconds: number, id: string): number {
   if (n < 2) return 0
   const random = seededRandom(hash(id))
   const jumpFrom = (cell: number) => (cell + 1 + Math.floor(random() * (n - 1))) % n
   if (stop < 0) {
     let cell = Math.floor(random() * n)
-    for (let j = Math.floor(age / HOP_SECONDS); j > 0; j--) cell = jumpFrom(cell)
+    for (let j = Math.floor(freeTravel(age, 1 / HOP_SECONDS)); j > 0; j--) cell = jumpFrom(cell)
     return cell
   }
-  // Jump j happens at land · (j / GRID_HOPS)², so the gaps grow; jump GRID_HOPS lands on the stop.
-  const jumps = Math.min(GRID_HOPS, Math.floor(GRID_HOPS * Math.sqrt(age / land)))
+  const hops = Math.max(1, Math.round((seconds * AVERAGE_SPEED) / HOP_SECONDS))
+  const jumps = Math.floor(hops * stoppingEase(age / seconds))
   // Walk back from the stop, so the cells before it are random too.
   let cell = stop
-  for (let j = GRID_HOPS; j > jumps; j--) cell = jumpFrom(cell)
+  for (let j = hops; j > jumps; j--) cell = jumpFrom(cell)
   return cell
 }
 
 /**
- * Photos in square cells, row by row, each entering a little after the one before it.
+ * Photos in cells, row by row, each entering a little after the one before it.
  * Once all have entered, a highlight jumps from photo to photo at random, landing on
- * the stop-on photo if there is one; the other photos are dimmed.
+ * the stop-on photo if there is one. The highlighted photo is the biggest and not
+ * dimmed; its neighbours are a little bigger and a little dimmed; the rest are dimmed.
  */
 function drawGrid(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext): void {
   const w = el.width * safeWidth(rc)
   const cell = (w - el.gap * (el.columns - 1)) / el.columns
+  const cellH = cell * aspect(el)
   // An empty grid shows one row of placeholders.
   const photos = el.assetIds.length ? el.assetIds.map((id) => rc.images[id]) : Array(el.columns).fill(undefined)
   const rows = Math.ceil(photos.length / el.columns)
-  const h = rows * cell + (rows - 1) * el.gap
+  const h = rows * cellH + (rows - 1) * el.gap
+  // Many photos enter closer together, so they all start within GRID_ENTER_SPREAD.
+  const stagger = Math.min(STAGGER, GRID_ENTER_SPREAD / Math.max(photos.length - 1, 1))
   // The highlight starts once every photo has entered.
-  const highlightFrom = el.start + (photos.length - 1) * STAGGER + ENTER_SECONDS
-  const lit = t >= highlightFrom ? highlightedCell(photos.length, stopIndex(el), t - highlightFrom, landSeconds(el, highlightFrom), el.id) : -1
+  const highlightFrom = el.start + (photos.length - 1) * stagger + ENTER_SECONDS
+  const lit = t >= highlightFrom ? highlightedCell(photos.length, stopIndex(el), t - highlightFrom, motionSeconds(el, highlightFrom), el.id) : -1
+  // How many cells away from the highlighted one each photo is, counting diagonals as one; 0 with no highlight.
+  const away = (i: number) =>
+    lit < 0 ? 0 : Math.min(Math.max(Math.abs((i % el.columns) - (lit % el.columns)), Math.abs(Math.floor(i / el.columns) - Math.floor(lit / el.columns))), HIGHLIGHT_SCALE.length - 1)
+  // Farther photos are drawn first, so nearer, bigger ones overlap them.
+  const order = photos.map((_, i) => i).sort((a, b) => away(b) - away(a))
   placed(
     ctx,
     el,
@@ -426,13 +488,16 @@ function drawGrid(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext): voi
     w,
     h,
     (left, top) => {
-      photos.forEach((img, i) => {
-        const k = clamp01((t - el.start - i * STAGGER) / ENTER_SECONDS)
+      order.forEach((i) => {
+        const img = photos[i]
+        const k = clamp01((t - el.start - i * stagger) / ENTER_SECONDS)
         if (!k) return
         const x = left + (i % el.columns) * (cell + el.gap)
-        const y = top + Math.floor(i / el.columns) * (cell + el.gap)
+        const y = top + Math.floor(i / el.columns) * (cellH + el.gap)
+        const level = away(i)
         ctx.save()
-        ctx.translate(x + cell / 2, y + cell / 2)
+        ctx.translate(x + cell / 2, y + cellH / 2)
+        if (lit >= 0) ctx.scale(HIGHLIGHT_SCALE[level], HIGHLIGHT_SCALE[level])
         if (el.entrance === 'pop') {
           const s = easings.easeOutBack(k)
           ctx.scale(s, s)
@@ -443,15 +508,15 @@ function drawGrid(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext): voi
           // Flip: turns in about its vertical axis.
           ctx.scale(easings.easeOutCubic(k), 1)
         }
-        drawImageBox(ctx, img, -cell / 2, -cell / 2, cell, cell, el.radius, PLACEHOLDER)
+        drawImageBox(ctx, img, -cell / 2, -cellH / 2, cell, cellH, el.radius, PLACEHOLDER)
         if (lit >= 0) {
-          roundedRect(ctx, -cell / 2, -cell / 2, cell, cell, el.radius)
+          roundedRect(ctx, -cell / 2, -cellH / 2, cell, cellH, el.radius)
           if (i === lit) {
             ctx.strokeStyle = '#ffffff'
             ctx.lineWidth = HIGHLIGHT_LINE
             ctx.stroke()
           } else {
-            ctx.fillStyle = `rgba(0, 0, 0, ${HIGHLIGHT_DIM})`
+            ctx.fillStyle = `rgba(0, 0, 0, ${HIGHLIGHT_DIM[level]})`
             ctx.fill()
           }
         }
