@@ -30,6 +30,14 @@ const CHART_LINE = 8
 const TOP_SPEED = 4
 /** A carousel at normal speed turns this many degrees per second. */
 const CAROUSEL_TURN = 45
+/** A carousel's viewer is this many ring radii from its centre, so the back photo is half the front one's size. */
+const CAMERA = 3
+/** How far back photos rise, per ring radius they are behind the front: a view from a little above. */
+const TILT = 0.25
+/** A carousel ring's largest radius, as a share of the safe area's width: wider ones run off the card. */
+const CAROUSEL_MAX_RING = 0.7
+/** Opacity of the photo at the back of a carousel; the front one is fully opaque. */
+const BACK_OPACITY = 0.2
 /** Height over width of a Rectangle photo: 4:5, like Instagram's portrait posts. */
 const RECTANGLE_ASPECT = 1.25
 /** How many placeholders an empty carousel or slide shows. */
@@ -52,7 +60,7 @@ const HOP_REACH = 2
 /** Seconds over which all of a grid's photos start to enter, at most. */
 const GRID_ENTER_SPREAD = 1.5
 /** Size and darkening of grid photos outside the spotlight, and size of the one in its middle. */
-const REST_SCALE = 0.4
+const REST_SCALE = 0.8
 const REST_DIM = 0.6
 const SPOT_SCALE = 1.15
 /** Photos up to SPOT_CORE cells from the spotlight's middle are fully lit; it fades out by SPOT_RADIUS cells. */
@@ -340,8 +348,10 @@ function stoppingEase(u: number): number {
 }
 
 /**
- * Photos on a ring turning about a vertical axis, seen from the front: each is
- * smaller and darker the further back it is, and the back ones are drawn first.
+ * Photos on a ring turning about a vertical axis, seen from a little above and in
+ * perspective: each is smaller, darker and higher the further back it is, and the
+ * back ones are drawn first. The ring is just big enough for photos at the
+ * front to sit the gap apart, up to CAROUSEL_MAX_RING.
  * With a stop-on photo, the ring slows down until that photo faces front.
  */
 function drawCarousel(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext): void {
@@ -349,32 +359,54 @@ function drawCarousel(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext):
   const photoH = photoW * aspect(el)
   const photos = el.assetIds.length ? el.assetIds.map((id) => rc.images[id]) : Array(CAROUSEL_PLACEHOLDERS).fill(undefined)
   const n = photos.length
-  // The ring's radius, wider by the gap: none for one photo, so it just sits there.
-  const ring = n > 1 ? photoW * 0.8 + el.gap : 0
+  // Size and position of a photo at angle a (0 = front) on a ring of radius 1.
+  const scale = (a: number) => (CAMERA - 1) / (CAMERA - Math.cos(a))
+  const step = (2 * Math.PI) / n
+  // The radius that keeps the gap between the front photo and its neighbours, or, with
+  // fewer than 4 photos, between the two closest to the front when they pass it.
+  // None for one photo, so it just sits there.
+  const fit =
+    n >= 4
+      ? (el.gap + (photoW * (1 + scale(step))) / 2) / (Math.sin(step) * scale(step))
+      : (photoW + el.gap) / (2 * Math.sin(Math.PI / n))
+  const ring = n > 1 ? Math.min(fit, CAROUSEL_MAX_RING * safeWidth(rc)) : 0
+  const project = (a: number) => {
+    const s = scale(a)
+    return { s, x: Math.sin(a) * ring * s, y: -(1 - Math.cos(a)) * ring * TILT * s }
+  }
   const stop = stopIndex(el)
   const perSecond = (CAROUSEL_TURN * speedOf(el) * Math.PI) / 180
   const turn = stop < 0 ? freeTravel(t - el.start, perSecond) : carouselLanding(el, n, stop, t, perSecond)
   const items = photos
     .map((img, i) => {
       const a = turn + (2 * Math.PI * i) / n
-      // 1 at the front, 0 at the back.
-      return { img, x: Math.sin(a) * ring, depth: (Math.cos(a) + 1) / 2 }
+      return { img, ...project(a), cos: Math.cos(a) }
     })
-    .sort((a, b) => a.depth - b.depth)
-  const w = photoW + 2 * ring
-  placed(ctx, el, t, rc, w, photoH, (left, top) => {
+    .sort((a, b) => a.cos - b.cos)
+  // The box fits the widest any photo gets over a half turn, and the back photo's lift.
+  let half = 0
+  for (let i = 0; i <= 90; i++) {
+    const { s, x } = project((Math.PI * i) / 90)
+    half = Math.max(half, x + (photoW * s) / 2)
+  }
+  const w = 2 * half
+  const lift = -project(Math.PI).y
+  placed(ctx, el, t, rc, w, photoH + lift, (left, top) => {
     const cx = left + w / 2
-    const cy = top + photoH / 2
-    for (const { img, x, depth } of items) {
-      const s = 0.6 + 0.4 * depth
+    const cy = top + lift + photoH / 2
+    for (const { img, s, x, y, cos } of items) {
       const pw = photoW * s
       const ph = photoH * s
       const px = cx + x - pw / 2
-      const py = cy - ph / 2
+      const py = cy + y - ph / 2
+      // Photos fade sharply away from the front, down to BACK_OPACITY at the back.
+      ctx.save()
+      ctx.globalAlpha *= BACK_OPACITY + (1 - BACK_OPACITY) * ((1 + cos) / 2) ** 7
       drawImageBox(ctx, img, px, py, pw, ph, el.radius * s, PLACEHOLDER)
       roundedRect(ctx, px, py, pw, ph, el.radius * s)
-      ctx.fillStyle = `rgba(0, 0, 0, ${0.5 * (1 - depth)})`
+      ctx.fillStyle = `rgba(0, 0, 0, ${0.25 * (1 - cos)})`
       ctx.fill()
+      ctx.restore()
     }
   })
 }
@@ -411,12 +443,14 @@ function drawSlide(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext): vo
   // The box holds the middle photo and its two neighbours; the strip runs past it.
   const w = photoW + 2 * pitch
   placed(ctx, el, t, rc, w, photoH, (left, top) => {
-    photos.forEach((img, i) => {
-      const x = left + pitch + (i - moved) * pitch
-      // Only the photos on the card are drawn.
-      if (x + photoW < -rc.width || x > 2 * rc.width) return
-      drawImageBox(ctx, img, x, top, photoW, photoH, el.radius, PLACEHOLDER)
-    })
+    if (pitch <= 0) return
+    // The strip loops: slot j shows photo j mod n. Only the slots on the card are drawn.
+    const first = Math.ceil(moved + (-rc.width - photoW - left - pitch) / pitch)
+    const last = Math.floor(moved + (2 * rc.width - left - pitch) / pitch)
+    for (let j = first; j <= last; j++) {
+      const img = photos[((j % photos.length) + photos.length) % photos.length]
+      drawImageBox(ctx, img, left + pitch + (j - moved) * pitch, top, photoW, photoH, el.radius, PLACEHOLDER)
+    }
   })
 }
 
