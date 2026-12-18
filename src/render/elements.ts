@@ -37,7 +37,7 @@ const TILT = 0.25
 /** A carousel ring's largest radius, as a share of the safe area's width: wider ones run off the card. */
 const CAROUSEL_MAX_RING = 0.7
 /** Opacity of the photo at the back of a carousel; the front one is fully opaque. */
-const BACK_OPACITY = 0.3
+const BACK_OPACITY = 0.2
 /** Height over width of a Rectangle photo: 4:5, like Instagram's portrait posts. */
 const RECTANGLE_ASPECT = 1.25
 /** How many placeholders an empty carousel or slide shows. */
@@ -399,9 +399,9 @@ function drawCarousel(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext):
       const ph = photoH * s
       const px = cx + x - pw / 2
       const py = cy + y - ph / 2
-      // Back photos are see-through, so photos fade in as they come round to the front.
+      // Photos fade sharply away from the front, down to BACK_OPACITY at the back.
       ctx.save()
-      ctx.globalAlpha *= BACK_OPACITY + ((1 - BACK_OPACITY) * (1 + cos)) / 2
+      ctx.globalAlpha *= BACK_OPACITY + (1 - BACK_OPACITY) * ((1 + cos) / 2) ** 7
       drawImageBox(ctx, img, px, py, pw, ph, el.radius * s, PLACEHOLDER)
       roundedRect(ctx, px, py, pw, ph, el.radius * s)
       ctx.fillStyle = `rgba(0, 0, 0, ${0.25 * (1 - cos)})`
@@ -443,12 +443,14 @@ function drawSlide(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext): vo
   // The box holds the middle photo and its two neighbours; the strip runs past it.
   const w = photoW + 2 * pitch
   placed(ctx, el, t, rc, w, photoH, (left, top) => {
-    photos.forEach((img, i) => {
-      const x = left + pitch + (i - moved) * pitch
-      // Only the photos on the card are drawn.
-      if (x + photoW < -rc.width || x > 2 * rc.width) return
-      drawImageBox(ctx, img, x, top, photoW, photoH, el.radius, PLACEHOLDER)
-    })
+    if (pitch <= 0) return
+    // The strip loops: slot j shows photo j mod n. Only the slots on the card are drawn.
+    const first = Math.ceil(moved + (-rc.width - photoW - left - pitch) / pitch)
+    const last = Math.floor(moved + (2 * rc.width - left - pitch) / pitch)
+    for (let j = first; j <= last; j++) {
+      const img = photos[((j % photos.length) + photos.length) % photos.length]
+      drawImageBox(ctx, img, left + pitch + (j - moved) * pitch, top, photoW, photoH, el.radius, PLACEHOLDER)
+    }
   })
 }
 
