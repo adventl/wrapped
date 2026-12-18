@@ -106,9 +106,14 @@ describe('drawing the other element types', () => {
     expect(hitOfElement(imageElement({ shape: 'rectangle', width: 0.5 }))).toMatchObject({ w: 450, h: 450 * 1.25 })
   })
 
-  it('widens a carousel by its ring and gap, unless it holds one photo', () => {
+  it('grows a carousel ring with its photos and gap, up to a limit, unless it holds one photo', () => {
     expect(hitOfElement(imageElement({ layout: 'carousel', width: 0.5, assetIds: ['a'] }))).toMatchObject({ w: 450, h: 450 * 1.25 })
-    expect(hitOfElement(imageElement({ layout: 'carousel', width: 0.5, gap: 20, assetIds: ['a', 'b'] })).w).toBeCloseTo(450 * 2.6 + 40)
+    const width = (count: number, gap = 0) =>
+      hitOfElement(imageElement({ layout: 'carousel', width: 0.3, gap, assetIds: Array.from({ length: count }, (_, i) => `p${i}`) })).w
+    expect(width(3)).toBeLessThan(width(4))
+    expect(width(4)).toBeLessThan(width(4, 50))
+    expect(width(4, 50)).toBeLessThan(width(40))
+    expect(width(40)).toBe(width(50))
   })
 
   it('makes a slide box of the middle photo and its two neighbours', () => {
