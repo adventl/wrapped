@@ -175,6 +175,20 @@ export const MAX_BACKGROUND_COLORS = 4
 /** Looping effects drawn over a card's background (see render/background.ts). */
 export const BACKGROUND_EFFECTS = ['grain', 'ripple'] as const
 
+/** Generated graphics drawn over a background (see render/pattern.ts). */
+export const PATTERNS = ['none', 'waves', 'arcs', 'sweep', 'swirl', 'rings', 'fractal', 'glow'] as const
+export const MAX_PATTERN_SEED = 9999
+
+/** A generated graphic in the background's colours; the same seed always draws the same one. */
+export const Pattern = z.object({
+  kind: z.enum(PATTERNS),
+  seed: z.number().int().min(0).max(MAX_PATTERN_SEED),
+  speed: z.enum(SPEEDS),
+  /** 0 to 1. */
+  opacity: z.number().min(0).max(1),
+})
+export type Pattern = z.infer<typeof Pattern>
+
 /** One colour of a background gradient, at its place along it. */
 export const ColorStop = z.object({
   /** Any CSS colour. */
@@ -186,7 +200,7 @@ export type ColorStop = z.infer<typeof ColorStop>
 
 /**
  * A card's background: a linear or radial gradient (one colour = solid) that
- * slowly turns and breathes, or a photo over it, plus effects on top.
+ * slowly turns and breathes, or a photo over it, plus a pattern and effects on top.
  */
 export const Background = z.object({
   kind: z.enum(['linear', 'radial']),
@@ -199,6 +213,7 @@ export const Background = z.object({
   photo: z.string().nullable(),
   /** How much the photo is darkened: 0 to 1. */
   dim: z.number().min(0).max(1),
+  pattern: Pattern,
   effects: z.array(z.enum(BACKGROUND_EFFECTS)),
 })
 export type Background = z.infer<typeof Background>
