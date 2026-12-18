@@ -50,7 +50,7 @@ export function imageElement(fields: Partial<ImageElement> = {}): ImageElement {
     columns: 3,
     gap: 16,
     entrance: 'pop',
-    speed: 'normal',
+    speed: 0.25,
     stopOn: null,
     ...fields,
   }

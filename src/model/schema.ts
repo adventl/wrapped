@@ -110,8 +110,11 @@ export const ImageElement = z.object({
   gap: z.number().min(0),
   /** Grid: how each photo enters. */
   entrance: z.enum(GRID_ENTRANCES),
-  /** Carousel and slide: how fast the ring turns or the strip slides. */
-  speed: z.enum(SPEEDS),
+  /**
+   * Grid, carousel and slide: how fast the highlight jumps, the ring turns or the strip slides,
+   * from 0 = still to 1 = instant (it shows the stop-on photo at once), linearly in between.
+   */
+  speed: z.number().min(0).max(1),
   /**
    * Grid, carousel and slide: the photo the motion ends on (the grid's highlight
    * lands on it). Null, or a photo no longer in assetIds, means no stop.
