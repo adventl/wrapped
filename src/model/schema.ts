@@ -168,10 +168,10 @@ export type ChartElement = z.infer<typeof ChartElement>
 export const Element = z.discriminatedUnion('type', [TextElement, ImageElement, IconElement, ChartElement])
 export type Element = z.infer<typeof Element>
 
-export const SLIDE_MIN_SECONDS = 1
+export const SLIDE_MIN_SECONDS = 3
 /** Shortest time an element is on its card, in seconds. */
 export const ELEMENT_MIN_SECONDS = 0.1
-export const SLIDE_MAX_SECONDS = 15
+export const SLIDE_MAX_SECONDS = 10
 
 export const MAX_BACKGROUND_COLORS = 4
 
@@ -225,7 +225,7 @@ export type Background = z.infer<typeof Background>
 export const Slide = z.object({
   id: z.string(),
   /** Seconds. */
-  duration: z.number().min(SLIDE_MIN_SECONDS).max(SLIDE_MAX_SECONDS),
+  duration: z.number().int().min(SLIDE_MIN_SECONDS).max(SLIDE_MAX_SECONDS),
   background: Background,
   elements: z.array(Element),
 })
