@@ -36,6 +36,8 @@ const CAMERA = 3
 const TILT = 0.25
 /** A carousel ring's largest radius, as a share of the safe area's width: wider ones run off the card. */
 const CAROUSEL_MAX_RING = 0.7
+/** Opacity of the photo at the back of a carousel; the front one is fully opaque. */
+const BACK_OPACITY = 0.3
 /** Height over width of a Rectangle photo: 4:5, like Instagram's portrait posts. */
 const RECTANGLE_ASPECT = 1.25
 /** How many placeholders an empty carousel or slide shows. */
@@ -58,7 +60,7 @@ const HOP_REACH = 2
 /** Seconds over which all of a grid's photos start to enter, at most. */
 const GRID_ENTER_SPREAD = 1.5
 /** Size and darkening of grid photos outside the spotlight, and size of the one in its middle. */
-const REST_SCALE = 0.4
+const REST_SCALE = 0.8
 const REST_DIM = 0.6
 const SPOT_SCALE = 1.15
 /** Photos up to SPOT_CORE cells from the spotlight's middle are fully lit; it fades out by SPOT_RADIUS cells. */
@@ -397,10 +399,14 @@ function drawCarousel(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext):
       const ph = photoH * s
       const px = cx + x - pw / 2
       const py = cy + y - ph / 2
+      // Back photos are see-through, so photos fade in as they come round to the front.
+      ctx.save()
+      ctx.globalAlpha *= BACK_OPACITY + ((1 - BACK_OPACITY) * (1 + cos)) / 2
       drawImageBox(ctx, img, px, py, pw, ph, el.radius * s, PLACEHOLDER)
       roundedRect(ctx, px, py, pw, ph, el.radius * s)
       ctx.fillStyle = `rgba(0, 0, 0, ${0.25 * (1 - cos)})`
       ctx.fill()
+      ctx.restore()
     }
   })
 }
