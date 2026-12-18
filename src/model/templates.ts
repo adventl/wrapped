@@ -107,7 +107,7 @@ export interface MetricContent {
   text: string
 }
 
-/** A linear gradient with its colours spread evenly, at normal speeds, with no photo or effects. */
+/** A linear gradient with its colours spread evenly, at normal speeds, with no photo, pattern or effects. */
 export function gradient(colors: string[], angle: number): Background {
   return {
     kind: 'linear',
@@ -117,6 +117,7 @@ export function gradient(colors: string[], angle: number): Background {
     breathe: 'normal',
     photo: null,
     dim: 0.3,
+    pattern: { kind: 'none', seed: 1, speed: 'normal', opacity: 1 },
     effects: [],
   }
 }

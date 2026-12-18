@@ -2,6 +2,7 @@ import type { Background, Speed } from '../model/schema'
 import { pulseAt } from './anim'
 import type { Ctx, RenderContext } from './context'
 import { drawCover } from './image'
+import { drawPattern } from './pattern'
 
 /** At normal speed, the gradient turns by this many degrees per second. */
 const DRIFT = 6
@@ -31,6 +32,7 @@ export function drawBackground(ctx: Ctx, bg: Background, rc: RenderContext, loca
     ctx.fillStyle = gradientFill(ctx, bg, W, H, localT)
   }
   ctx.fillRect(0, 0, W, H)
+  drawPattern(ctx, bg.pattern, bg.colors.map((stop) => stop.color), W, H, localT)
   if (bg.effects.includes('ripple')) drawRipple(ctx, W, H, localT)
   if (bg.effects.includes('grain')) drawGrain(ctx, W, H)
 }
