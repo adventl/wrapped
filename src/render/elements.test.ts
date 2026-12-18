@@ -130,6 +130,11 @@ describe('grid highlight', () => {
     expect(Array.from({ length: 30 }, (_, j) => at(j))).toEqual(cells)
   })
 
+  it('stays still at speed 0 and lands at once at top speed', () => {
+    expect(highlightedCell(9, 4, 3, 3, 'el', 0).cell).not.toBe(4)
+    expect(highlightedCell(9, 4, 0, 3, 'el', 4).cell).toBe(4)
+  })
+
   it('jumps twice as often at speed 2', () => {
     const count = (speed: number) => new Set(Array.from({ length: 40 }, (_, j) => highlightedCell(9, -1, 1 + j * 0.05, 3, 'el', speed).prev + ':' + highlightedCell(9, -1, 1 + j * 0.05, 3, 'el', speed).cell)).size
     expect(count(2)).toBeGreaterThan(count(1))

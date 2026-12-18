@@ -1,5 +1,5 @@
 import { Input, NumberInput, SegmentedControl, Slider } from '@mantine/core'
-import { MAX_COLUMNS, MAX_IMAGE_SPEED, MAX_PHOTOS, type ImageElement, type ImageLayout } from '../model/schema'
+import { MAX_COLUMNS, MAX_PHOTOS, type ImageElement, type ImageLayout } from '../model/schema'
 import type { FormParts } from './ElementForm'
 import { ImagePicker } from './ImagePicker'
 import { PhotosPicker } from './PhotosPicker'
@@ -86,8 +86,8 @@ export function imageParts(element: ImageElement, onChange: (patch: Partial<Imag
               />
             </Input.Wrapper>
           )}
-          <Input.Wrapper label={`${SPEED_LABEL[layout]}: ${element.speed ? `${element.speed}×` : 'Off'}`}>
-            <Slider thumbLabel={SPEED_LABEL[layout]} label={null} min={0} max={MAX_IMAGE_SPEED} step={0.25} value={element.speed} onChange={(speed) => onChange({ speed })} />
+          <Input.Wrapper label={`${SPEED_LABEL[layout]}: ${element.speed === 0 ? 'Still' : element.speed === 1 ? 'Instant' : `${Math.round(element.speed * 100)}%`}`}>
+            <Slider thumbLabel={SPEED_LABEL[layout]} label={null} min={0} max={1} step={0.01} value={element.speed} onChange={(speed) => onChange({ speed })} />
           </Input.Wrapper>
         </>
       ) : undefined,

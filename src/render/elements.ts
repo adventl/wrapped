@@ -26,6 +26,8 @@ const STAGGER = 0.12
 const CHART_LABEL = { font: 'figtree', bold: true, size: 40 } as const
 /** Line width of a line chart, and the size of its dots, in px. */
 const CHART_LINE = 8
+/** An image layout's speed setting of 1 (instant) moves this many times faster than normal, when there is no stop-on photo to show at once. */
+const TOP_SPEED = 4
 /** A carousel at normal speed turns this many degrees per second. */
 const CAROUSEL_TURN = 45
 /** Height over width of a Rectangle photo: 4:5, like Instagram's portrait posts. */
@@ -295,6 +297,11 @@ function aspect(el: ImageElement): number {
   return el.shape === 'square' ? 1 : RECTANGLE_ASPECT
 }
 
+/** How fast an image layout moves, as a multiple of normal. */
+function speedOf(el: ImageElement): number {
+  return el.speed * TOP_SPEED
+}
+
 /** Seconds a stopping motion that starts at `from` has to land, so it holds on the stop-on photo until the element ends. */
 function motionSeconds(el: ImageElement, from: number): number {
   return Math.max(el.end - from - HOLD_SECONDS, 0.5)
@@ -336,7 +343,7 @@ function drawCarousel(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext):
   // The ring's radius, wider by the gap: none for one photo, so it just sits there.
   const ring = n > 1 ? photoW * 0.8 + el.gap : 0
   const stop = stopIndex(el)
-  const perSecond = (CAROUSEL_TURN * el.speed * Math.PI) / 180
+  const perSecond = (CAROUSEL_TURN * speedOf(el) * Math.PI) / 180
   const turn = stop < 0 ? freeTravel(t - el.start, perSecond) : carouselLanding(el, n, stop, t, perSecond)
   const items = photos
     .map((img, i) => {
@@ -373,7 +380,8 @@ function carouselLanding(el: ImageElement, n: number, stop: number, t: number, p
   const round = 2 * Math.PI
   const end = (((-round * stop) / n) % round + round) % round
   const turns = Math.max(end ? 0 : 1, Math.round((perSecond * seconds * AVERAGE_SPEED - end) / round))
-  if (!perSecond) return end
+  if (el.speed >= 1) return end
+  if (!perSecond) return 0
   return (end + round * turns) * stoppingEase((t - el.start) / seconds)
 }
 
@@ -388,7 +396,7 @@ function drawSlide(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext): vo
   const photos = el.assetIds.length ? el.assetIds.map((id) => rc.images[id]) : Array(CAROUSEL_PLACEHOLDERS).fill(undefined)
   const pitch = photoW + el.gap
   const stop = stopIndex(el)
-  const perSecond = SLIDE_PHOTOS * el.speed
+  const perSecond = SLIDE_PHOTOS * speedOf(el)
   // How many photos along the strip has moved.
   const moved = stop < 0 ? freeTravel(t - el.start, perSecond) : slideLanding(el, stop, t, perSecond)
   // The box holds the middle photo and its two neighbours; the strip runs past it.
@@ -410,7 +418,8 @@ function drawSlide(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext): vo
  */
 function slideLanding(el: ImageElement, stop: number, t: number, perSecond: number): number {
   const distance = Math.max(stop, 1)
-  if (!perSecond) return stop
+  if (el.speed >= 1) return stop
+  if (!perSecond) return stop - distance
   const seconds = Math.min(motionSeconds(el, el.start), distance / (perSecond * AVERAGE_SPEED))
   return stop - distance + distance * stoppingEase((t - el.start) / seconds)
 }
@@ -434,7 +443,8 @@ function hash(s: string): number {
 
 /**
  * Which of a grid's n cells is highlighted `age` seconds after the highlight starts.
- * It jumps to a random other cell, faster and faster up to one jump every HOP_SECONDS at `speed` 1;
+ * It jumps to a random other cell, faster and faster up to one jump every HOP_SECONDS at `speed` 1 (times normal);
+ * at TOP_SPEED it lands on the stop-on photo at once, and at 0 it stays still;
  * with a stop-on photo, the jumps then slow down so the last one, `seconds` in, lands on it.
  * The jumps come from a sequence seeded by the element's id, so every frame (preview and export) agrees.
  */
@@ -451,7 +461,7 @@ export function highlightedCell(n: number, stop: number, age: number, seconds: n
     while (cells.length <= jumps) cells.push(jumpFrom(cells[cells.length - 1]))
   } else {
     const hops = Math.max(1, Math.round((seconds * AVERAGE_SPEED * speed) / HOP_SECONDS))
-    jumps = speed ? hops * stoppingEase(age / seconds) : hops
+    jumps = speed >= TOP_SPEED ? hops : speed ? hops * stoppingEase(age / seconds) : 0
     // Walk back from the stop, so the cells before it are random too.
     cells.unshift(stop)
     while (cells.length <= hops) cells.unshift(jumpFrom(cells[0]))
@@ -486,7 +496,7 @@ function drawGrid(ctx: Ctx, el: ImageElement, t: number, rc: RenderContext): voi
   const stagger = Math.min(STAGGER, GRID_ENTER_SPREAD / Math.max(photos.length - 1, 1))
   // The highlight starts once every photo has entered.
   const highlightFrom = el.start + (photos.length - 1) * stagger + ENTER_SECONDS
-  const lit = t >= highlightFrom ? highlightedCell(photos.length, stopIndex(el), t - highlightFrom, motionSeconds(el, highlightFrom), el.id, el.speed) : null
+  const lit = t >= highlightFrom ? highlightedCell(photos.length, stopIndex(el), t - highlightFrom, motionSeconds(el, highlightFrom), el.id, speedOf(el)) : null
   // How many cells photo i is from cell c, counting diagonals as one, up to the last level.
   const away = (i: number, c: number) =>
     Math.min(Math.max(Math.abs((i % el.columns) - (c % el.columns)), Math.abs(Math.floor(i / el.columns) - Math.floor(c / el.columns))), HIGHLIGHT_SCALE.length - 1)
